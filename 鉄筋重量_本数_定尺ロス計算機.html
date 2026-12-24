@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>鉄筋重量・本数・定尺ロス計算機｜建設施工計画・鉄筋工数量ツール</title>
+  <meta name="description" content="JIS G 3112 異形棒鋼（D10〜D38）の切断長・本数・定尺長から、理論総重量(kg/t)、定尺購入時の必要本数、端材長、全体ロス率、概算材料費、運搬トラック台数をリアルタイムSVGカット割り図付きで一括計算する無料Webツールです。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 4px 0;
+    }
+    header p {
+      font-size: 0.8rem;
+      margin: 0;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* 広告プレースホルダー（本番時は背景や枠線を消してタグのみ配置） */
+    .ad-slot {
+      background: #e5e7eb;
+      border: 1px dashed #9ca3af;
+      color: #4b5563;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .form-group {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .helper-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* 明細入力リスト */
+    .rebar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .rebar-row {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .rebar-row.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .rebar-row-grid {
+      display: grid;
+      grid-template-columns: 32px 1.2fr 0.9fr 0.8fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    @media (max-width: 680px) {
+      .rebar-row-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .rebar-num-wrap {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .rebar-del-desktop { display: none; }
+      .rebar-del-mobile { display: inline-block !important; }
+    }
+    .rebar-del-mobile { display: none; }
+    .rebar-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .rebar-row-grid label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .btn-del {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-del:hover { background: #fee2e2; }
+    .btn-add {
+      width: 100%;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px dashed var(--primary);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-add:hover { background: #dbeafe; }
+
+    /* 結果表示エリア */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .result-hero .main-val {
+      font-size: 2.05rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .result-hero .sub-val {
+      font-size: 0.92rem;
+      color: #374151;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 540px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box.highlight {
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+    .metric-box .m-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .metric-box .m-value {
+      font-size: 1.18rem;
+      font-weight: bold;
+      color: var(--text);
+      margin-top: 4px;
+    }
+
+    /* 集計テーブル */
+    .table-wrap {
+      overflow-x: auto;
+      margin-bottom: 16px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      min-width: 580px;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: right;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: bold;
+      text-align: center;
+      white-space: nowrap;
+    }
+    td.left { text-align: left; }
+    td.center { text-align: center; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #f1f5f9; }
+    tbody tr.selected-tr { background: var(--primary-light); font-weight: bold; }
+    .badge-over {
+      display: inline-block;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    /* SVG図解エリア */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    /* 解説＆アフィリエイトエリア */
+    .guide-section h3 {
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin: 16px 0 6px 0;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">建設施工計画・鉄筋工数量サポート</span>
+  <h1>鉄筋重量・本数・定尺ロス計算機</h1>
+  <p>JIS G 3112 異形棒鋼の正味重量・定尺必要本数・端材ロス率・概算材料費を一括算出</p>
+</header>
+
+<div class="container">
+
+  <!-- 【広告枠①】忍者アドマックス（スマホ/PC兼用バナー枠） -->
+  <div class="ad-slot">
+    【広告スペース①】ここに忍者アドマックスの広告タグ（320x50 または レスポンシブ）を貼り付け
+  </div>
+
+  <!-- 入力カード -->
+  <div class="card">
+    <h2 class="card-title">1. 鉄筋明細の入力（複数径・複数長さの一括集計）</h2>
+
+    <div id="rebarList" class="rebar-list">
+      <!-- JSで動的に描画 -->
+    </div>
+
+    <button type="button" class="btn-add" onclick="addRow()">＋ 行を追加する</button>
+    <div class="helper-text" style="margin-top:8px;">
+      ※各明細行（または下の一覧表の行）をクリックすると、その行の「定尺1本あたりのカット割り図」がSVGに描画されます。
+    </div>
+
+    <div class="grid-2" style="margin-top:16px; padding-top:14px; border-top:1px solid #e5e7eb;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="unitPrice">概算鉄筋単価（材料費目安）</label>
+        <div class="input-row" style="max-width: 220px;">
+          <input type="number" id="unitPrice" value="130" min="50" max="500" step="5" oninput="calculate()">
+          <span style="font-weight:bold; white-space:nowrap;">円 / kg</span>
+        </div>
+        <div class="helper-text">※定尺購入重量（ロス込み）に対する概算材料費を算出します。</div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="truckType">運搬トラック目安（実積載ベース）</label>
+        <select id="truckType" onchange="calculate()">
+          <option value="10t" selected>10t車（積載目安 9.0 t）</option>
+          <option value="4t">4t車（積載目安 3.5 t）</option>
+          <option value="2t">2t車（積載目安 1.8 t）</option>
+        </select>
+        <div class="helper-text">※鉄筋の定尺長（長尺制限）や結束荷姿を考慮した目安積載量です。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 計算結果カード -->
+  <div class="card">
+    <h2 class="card-title">2. 計算結果・定尺必要本数とロス集計</h2>
+
+    <div id="rebarAlert" class="alert-box alert-ok">
+      ✅ 計算完了：すべての明細が定尺長以内に収まっています。
+    </div>
+
+    <div class="result-hero">
+      <div class="sub">合計理論総重量（正味） ／ 概算材料費（定尺購入ベース）</div>
+      <div class="main-val" id="resHeroWeight">0.460 t（460.0 kg）</div>
+      <div class="sub-val" id="resHeroCost">概算材料費目安: <strong>7.8 万円</strong>（78,000 円 ／ @130円/kg）</div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight">
+        <div class="m-label">定尺購入時の合計重量（ロス込）</div>
+        <div class="m-value" id="resStockTotalTon">0.550 t</div>
+        <div class="m-label" id="resStockTotalKg">(550.0 kg)</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">全体ロス率</div>
+        <div class="m-value" id="resTotalLossRate">19.6 %</div>
+        <div class="m-label" id="resTotalLossKg">ロス重量: 90.0 kg</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">運搬トラック延べ台数目安</div>
+        <div class="m-value" id="resTruckTrips">1 台</div>
+        <div class="m-label" id="resTruckSub">10t車（目安 9.0t/台）</div>
+      </div>
+    </div>
+
+    <!-- 明細ごとの計算結果一覧 -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>鉄筋径<br><span style="font-weight:normal; font-size:0.7rem;">(kg/m)</span></th>
+            <th>切断長 × 本数</th>
+            <th>正味重量<br>(kg)</th>
+            <th>定尺長・必要本数</th>
+            <th>端材長<br>(m/本)</th>
+            <th>ロス率<br>(%)</th>
+          </tr>
+        </thead>
+        <tbody id="resultTableBody">
+          <!-- JSで動的描画 -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- リアルタイムSVGカット割り図 -->
+    <div class="diagram-box">
+      <svg id="cutSvg" width="100%" height="190" viewBox="0 0 640 190" style="max-width:640px;">
+        <!-- JSで動的に描画 -->
+      </svg>
+    </div>
+
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>本ツールの計算結果は施工計画・数量拾いの概算参考値です。単位質量は JIS G 3112（鉄筋コンクリート用棒鋼）に基づきますが、実際の取引重量は検量値・許容差により変動します。また、本ツールでは切代（シャー・切断刃厚）および配筋図の重ね継手長・定着長・フック長を自動加算していないため、実発注時は必ず加工帳・施工図にて最終確認を行ってください。
+    </div>
+  </div>
+
+  <!-- 【広告枠②】忍者アドマックス（計算結果直下の高クリック率枠） -->
+  <div class="ad-slot">
+    【広告スペース②】ここに忍者アドマックスの広告タグ（レクタングル 300x250 等）を貼り付け
+  </div>
+
+  <!-- 技術士による解説＆アフィリエイト導線 -->
+  <div class="card guide-section">
+    <h2 class="card-title">施工計画・鉄筋工数量のワンポイント解説</h2>
+
+    <h3>① 定尺の選び方と歩留まり改善</h3>
+    <p>
+      鉄筋は通常 <strong>3.5m〜12.0m（主に0.5m・1.0m刻み）</strong>の定尺材で流通しています。切断長に対して不適切な定尺を選ぶと端材ロスが20%〜30%に跳ね上がります。まずは本ツールのカット割り図で<strong>端材長を最小化できる定尺長</strong>を選び、同一径の短い鉄筋（腹筋・補強筋・差し筋など）と組み合わせて「取り合い（ネスティング）」を検討すると大幅なコストダウンにつながります。
+    </p>
+
+    <h3>② JIS G 3112 の単位質量と許容誤差</h3>
+    <p>
+      異形棒鋼（D10〜D38）の重量計算には JIS G 3112 に定められた公称単位質量（例：D13＝0.995 kg/m、D16＝1.56 kg/m）を使用します。ただし、製造上の圧延公差（重量許容差）があるため、実重量と理論重量には数％の差異が生じる場合があります。数量精算や搬入トラックの過積載チェックでは、余裕を持った積載計画を立てることが重要です。
+    </p>
+
+    <h3>③ 重ね継手長・定着長の考慮忘れに注意</h3>
+    <p>
+      躯体の正味寸法だけで切断長を入力すると、実際の現場で長さが足りなくなります。特に<strong>重ね継手長（一般に 30d〜40d 以上、コンクリート強度・鉄筋種類による）</strong>、定着長、曲げ加工時のフック・伸長補正の考慮漏れは典型的なミスです。定尺長を超える場合は、現場での重ね継手・機械式継手・ガス圧接のどれを採用するか施工計画書で明確にしておきましょう。
+    </p>
+
+    <!-- アフィリエイト誘導エリア -->
+    <div class="aff-box">
+      <h4>📚 鉄筋工・施工計画の関連書籍・現場アイテム</h4>
+      <p style="margin:0 0 8px 0; font-size:0.83rem;">
+        コンクリート標準示方書の配筋規定や、数量拾い・資格試験対策に役立つ定番資料・用品です。
+      </p>
+      <!-- ※以下のhrefをAmazonアソシエイトや楽天、ASPのリンクに差し替えてください -->
+      <a href="#" class="aff-link" rel="nofollow noopener">コンクリート標準示方書（施工編）</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">1級土木施工管理技士 定番テキスト</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">鉄筋径ゲージ・ノギス・現場検測用品</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営
+</footer>
+
+<script>
+  // JIS G 3112 異形棒鋼 単位質量 (kg/m)
+  const REBAR_SPECS = {
+    D10: 0.560,
+    D13: 0.995,
+    D16: 1.56,
+    D19: 2.25,
+    D22: 3.04,
+    D25: 3.98,
+    D29: 5.04,
+    D32: 6.23,
+    D35: 7.51,
+    D38: 8.95
+  };
+
+  // 定尺長プリセット (m)
+  const STOCK_LENGTHS = [3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0];
+
+  // 運搬トラック実積載目安 (t)
+  const TRUCK_SPECS = {
+    "10t": { label: "10t車", capTon: 9.0 },
+    "4t":  { label: "4t車",  capTon: 3.5 },
+    "2t":  { label: "2t車",  capTon: 1.8 }
+  };
+
+  let nextId = 1;
+  // 初期サンプル明細3行
+  let rows = [
+    { id: nextId++, dia: "D13", cutLen: 3.2, qty: 40, stockLen: 8.0 },
+    { id: nextId++, dia: "D16", cutLen: 4.5, qty: 24, stockLen: 10.0 },
+    { id: nextId++, dia: "D22", cutLen: 2.8, qty: 16, stockLen: 6.0 }
+  ];
+  let selectedId = rows[0].id;
+
+  function formatNum(num, digits = 1) {
+    return num.toLocaleString("ja-JP", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+
+  function renderInputRows() {
+    const container = document.getElementById("rebarList");
+    const diaOptionsHtml = (selected) => Object.entries(REBAR_SPECS).map(([d, w]) =>
+      `<option value="${d}" ${d === selected ? "selected" : ""}>${d}（${w.toFixed(d === "D10" || d === "D13" ? 3 : 2)} kg/m）</option>`
+    ).join("");
+    const stockOptionsHtml = (selected) => STOCK_LENGTHS.map(len =>
+      `<option value="${len}" ${Math.abs(len - selected) < 0.001 ? "selected" : ""}>${len.toFixed(1)} m</option>`
+    ).join("");
+
+    container.innerHTML = rows.map((r, idx) => `
+      <div class="rebar-row ${r.id === selectedId ? "selected" : ""}" onclick="selectRow(${r.id})">
+        <div class="rebar-row-grid">
+          <div class="rebar-num-wrap">
+            <span class="rebar-num">${idx + 1}</span>
+            ${rows.length > 1
+              ? `<button type="button" class="btn-del rebar-del-mobile" onclick="event.stopPropagation(); removeRow(${r.id})">削除</button>`
+              : ``}
+          </div>
+          <div>
+            <label>鉄筋径（単位質量）</label>
+            <select onchange="updateField(${r.id}, 'dia', this.value)" onclick="event.stopPropagation()">
+              ${diaOptionsHtml(r.dia)}
+            </select>
+          </div>
+          <div>
+            <label>切断長 (m)</label>
+            <input type="number" value="${r.cutLen}" min="0.1" max="30" step="0.1"
+                   oninput="updateField(${r.id}, 'cutLen', this.value)" onclick="event.stopPropagation()">
+          </div>
+          <div>
+            <label>本数 (本)</label>
+            <input type="number" value="${r.qty}" min="1" max="10000" step="1"
+                   oninput="updateField(${r.id}, 'qty', this.value)" onclick="event.stopPropagation()">
+          </div>
+          <div>
+            <label>定尺長 (m)</label>
+            <select onchange="updateField(${r.id}, 'stockLen', this.value)" onclick="event.stopPropagation()">
+              ${stockOptionsHtml(r.stockLen)}
+            </select>
+          </div>
+          <div class="rebar-del-desktop">
+            ${rows.length > 1
+              ? `<button type="button" class="btn-del" onclick="event.stopPropagation(); removeRow(${r.id})">削除</button>`
+              : `<span style="display:inline-block; width:46px;"></span>`}
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function selectRow(id) {
+    if (selectedId === id) return;
+    selectedId = id;
+    renderInputRows();
+    calculate();
+  }
+
+  function addRow() {
+    const newRow = { id: nextId++, dia: "D19", cutLen: 3.0, qty: 20, stockLen: 10.0 };
+    rows.push(newRow);
+    selectedId = newRow.id;
+    renderInputRows();
+    calculate();
+  }
+
+  function removeRow(id) {
+    if (rows.length <= 1) return;
+    rows = rows.filter(r => r.id !== id);
+    if (selectedId === id) {
+      selectedId = rows[0].id;
+    }
+    renderInputRows();
+    calculate();
+  }
+
+  function updateField(id, field, val) {
+    const r = rows.find(x => x.id === id);
+    if (!r) return;
+    if (field === "dia") {
+      r.dia = val;
+    } else if (field === "stockLen") {
+      r.stockLen = parseFloat(val) || 8.0;
+    } else if (field === "qty") {
+      r.qty = Math.max(0, parseInt(val, 10) || 0);
+    } else {
+      r.cutLen = Math.max(0, parseFloat(val) || 0);
+    }
+    selectedId = id;
+    calculate();
+  }
+
+  function calculate() {
+    const unitPrice = Math.max(0, parseFloat(document.getElementById("unitPrice").value) || 0);
+    const truckKey = document.getElementById("truckType").value;
+    const truck = TRUCK_SPECS[truckKey] || TRUCK_SPECS["10t"];
+
+    let totalNetWeightKg = 0;
+    let totalStockWeightKg = 0;
+    let hasOverLength = false;
+
+    const computed = rows.map((r, idx) => {
+      const unitW = REBAR_SPECS[r.dia] || 0.995;
+      const netLen = r.cutLen * r.qty;
+      const netWeightKg = netLen * unitW;
+
+      const isOver = r.cutLen > r.stockLen && r.cutLen > 0;
+      let perStock = 0;
+      let neededStocks = 0;
+      let remainderLen = 0;
+      let stockTotalLen = 0;
+      let stockWeightKg = 0;
+
+      if (isOver) {
+        hasOverLength = true;
+        // 定尺超過時は総延長×1.05（継手ロス目安）で概算
+        stockTotalLen = netLen * 1.05;
+        stockWeightKg = stockTotalLen * unitW;
+        neededStocks = Math.ceil(stockTotalLen / r.stockLen);
+      } else if (r.cutLen > 0 && r.qty > 0) {
+        perStock = Math.floor((r.stockLen + 1e-9) / r.cutLen);
+        neededStocks = Math.ceil(r.qty / perStock);
+        remainderLen = Math.max(0, r.stockLen - perStock * r.cutLen);
+        stockTotalLen = neededStocks * r.stockLen;
+        stockWeightKg = stockTotalLen * unitW;
+      }
+
+      const lossWeightKg = Math.max(0, stockWeightKg - netWeightKg);
+      const lossRatePct = netWeightKg > 0 ? (lossWeightKg / netWeightKg) * 100 : 0;
+
+      totalNetWeightKg += netWeightKg;
+      totalStockWeightKg += stockWeightKg;
+
+      return {
+        idx: idx + 1,
+        ...r,
+        unitW,
+        netWeightKg,
+        isOver,
+        perStock,
+        neededStocks,
+        remainderLen,
+        stockWeightKg,
+        lossWeightKg,
+        lossRatePct
+      };
+    });
+
+    const totalNetTon = totalNetWeightKg / 1000;
+    const totalStockTon = totalStockWeightKg / 1000;
+    const totalLossKg = Math.max(0, totalStockWeightKg - totalNetWeightKg);
+    const totalLossPct = totalNetWeightKg > 0 ? (totalLossKg / totalNetWeightKg) * 100 : 0;
+    const totalCostYen = Math.round(totalStockWeightKg * unitPrice);
+    const totalCostMan = totalCostYen / 10000;
+    const truckTrips = totalStockTon > 0 ? Math.ceil(totalStockTon / truck.capTon) : 0;
+
+    // アラート更新
+    const alertEl = document.getElementById("rebarAlert");
+    if (hasOverLength) {
+      alertEl.className = "alert-box alert-danger";
+      alertEl.textContent = "🚨 定尺超過あり：切断長が定尺長を上回る明細があります。該当行は「要継手」として総延長×1.05倍で概算計上しています。定尺長を変更するか継手計画を確認してください。";
+    } else if (totalLossPct > 20) {
+      alertEl.className = "alert-box alert-warn";
+      alertEl.textContent = `⚠️ ロス率高め：全体ロス率が ${totalLossPct.toFixed(1)}% です。定尺長の組み合わせを見直すことで歩留まりを改善できる可能性があります。`;
+    } else {
+      alertEl.className = "alert-box alert-ok";
+      alertEl.textContent = `✅ 計算完了：すべての明細（${rows.length}行）が定尺長以内に収まっています（全体ロス率 ${totalLossPct.toFixed(1)}%）。`;
+    }
+
+    // ヒーロー・指標カード更新
+    document.getElementById("resHeroWeight").textContent =
+      `${formatNum(totalNetTon, 3)} t（${formatNum(totalNetWeightKg, 1)} kg）`;
+    document.getElementById("resHeroCost").innerHTML =
+      `概算材料費目安: <strong>${formatNum(totalCostMan, 2)} 万円</strong>（${totalCostYen.toLocaleString("ja-JP")} 円 ／ @${unitPrice}円/kg）`;
+
+    document.getElementById("resStockTotalTon").textContent = `${formatNum(totalStockTon, 3)} t`;
+    document.getElementById("resStockTotalKg").textContent = `(${formatNum(totalStockWeightKg, 1)} kg)`;
+
+    document.getElementById("resTotalLossRate").textContent = `${totalLossPct.toFixed(1)} %`;
+    document.getElementById("resTotalLossKg").textContent = `ロス重量: ${formatNum(totalLossKg, 1)} kg`;
+
+    document.getElementById("resTruckTrips").textContent = `${truckTrips} 台`;
+    document.getElementById("resTruckSub").textContent = `${truck.label}（目安 ${truck.capTon.toFixed(1)}t/台）`;
+
+    // 明細結果テーブル描画
+    const tbody = document.getElementById("resultTableBody");
+    tbody.innerHTML = computed.map(c => `
+      <tr class="${c.id === selectedId ? "selected-tr" : ""}" onclick="selectRow(${c.id})">
+        <td class="center">${c.idx}</td>
+        <td class="center">${c.dia} <span style="color:var(--muted); font-size:0.74rem;">(${c.unitW})</span></td>
+        <td class="center">${c.cutLen.toFixed(2)}m × ${c.qty}本</td>
+        <td>${formatNum(c.netWeightKg, 1)}</td>
+        <td class="center">
+          ${c.isOver
+            ? `<span class="badge-over">定尺超過・要継手</span><br><span style="font-size:0.74rem;">参考 ${c.neededStocks}本</span>`
+            : `${c.stockLen.toFixed(1)}m × <strong>${c.neededStocks}本</strong>`}
+        </td>
+        <td>${c.isOver ? "—" : c.remainderLen.toFixed(2)}</td>
+        <td>${c.lossRatePct.toFixed(1)}%</td>
+      </tr>
+    `).join("");
+
+    // SVGカット割り図の描画（選択行）
+    const activeItem = computed.find(c => c.id === selectedId) || computed[0];
+    drawCutSvg(activeItem);
+  }
+
+  function drawCutSvg(item) {
+    const svg = document.getElementById("cutSvg");
+    const svgW = 640;
+    const svgH = 190;
+
+    if (!item || item.cutLen <= 0 || item.stockLen <= 0) {
+      svg.innerHTML = `
+        <text x="${svgW / 2}" y="${svgH / 2}" text-anchor="middle" font-size="12" fill="#64748b">
+          有効な切断長・定尺長を入力するとカット割り図が表示されます
+        </text>
+      `;
+      return;
+    }
+
+    const barX = 40;
+    const barY = 74;
+    const barW = 560;
+    const barH = 44;
+
+    // タイトル
+    const titleHtml = `
+      <text x="${svgW / 2}" y="22" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1e3a8a">
+        【行 #${item.idx}】 ${item.dia} 定尺1本（${item.stockLen.toFixed(1)}m）あたりのカット割り図
+      </text>
+    `;
+
+    // 定尺超過時
+    if (item.isOver) {
+      svg.innerHTML = `
+        ${titleHtml}
+        <defs>
+          <pattern id="warnHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#dc2626" stroke-width="2" opacity="0.35"/>
+          </pattern>
+        </defs>
+        <rect x="${barX}" y="${barY}" width="${barW * 0.72}" height="${barH}" rx="4" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+        <rect x="${barX}" y="${barY}" width="${barW * 0.72}" height="${barH}" rx="4" fill="url(#warnHatch)"/>
+        <text x="${barX + barW * 0.36}" y="${barY + 27}" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">
+          定尺長 ${item.stockLen.toFixed(1)}m を超過しています（切断長 ${item.cutLen.toFixed(2)}m）
+        </text>
+        <rect x="${barX + barW * 0.72 + 4}" y="${barY}" width="${barW * 0.28 - 4}" height="${barH}" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="${barX + barW * 0.86}" y="${barY + 26}" text-anchor="middle" font-size="11" font-weight="bold" fill="#dc2626">
+          +${(item.cutLen - item.stockLen).toFixed(2)}m 不足
+        </text>
+        <text x="${svgW / 2}" y="${barY + 76}" text-anchor="middle" font-size="11" fill="#b91c1c" font-weight="bold">
+          ※要継手（重ね継手・機械式継手・ガス圧接）または長い定尺材への変更を検討してください
+        </text>
+      `;
+      return;
+    }
+
+    // 正常カット割り
+    let segsHtml = "";
+    const pxPerM = barW / item.stockLen;
+    let currX = barX;
+
+    for (let i = 0; i < item.perStock; i++) {
+      const segW = item.cutLen * pxPerM;
+      const fillCol = (i % 2 === 0) ? "#1e3a8a" : "#2563eb";
+      segsHtml += `
+        <rect x="${currX.toFixed(1)}" y="${barY}" width="${Math.max(1, segW - 1.5).toFixed(1)}" height="${barH}" rx="3" fill="${fillCol}"/>
+      `;
+      if (segW >= 46) {
+        segsHtml += `
+          <text x="${(currX + segW / 2).toFixed(1)}" y="${barY + 20}" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">
+            #${i + 1}
+          </text>
+          <text x="${(currX + segW / 2).toFixed(1)}" y="${barY + 35}" text-anchor="middle" font-size="10" fill="#dbeafe">
+            ${item.cutLen.toFixed(2)}m
+          </text>
+        `;
+      } else if (segW >= 24) {
+        segsHtml += `
+          <text x="${(currX + segW / 2).toFixed(1)}" y="${barY + 26}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#ffffff">
+            ${item.cutLen.toFixed(1)}
+          </text>
+        `;
+      }
+      currX += segW;
+    }
+
+    // 余りの端材
+    const remW = item.remainderLen * pxPerM;
+    let remHtml = "";
+    if (remW > 1.5) {
+      remHtml = `
+        <defs>
+          <pattern id="remHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#d97706" stroke-width="2" opacity="0.4"/>
+          </pattern>
+        </defs>
+        <rect x="${currX.toFixed(1)}" y="${barY}" width="${remW.toFixed(1)}" height="${barH}" rx="3" fill="#ffedd5" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4,2"/>
+        <rect x="${currX.toFixed(1)}" y="${barY}" width="${remW.toFixed(1)}" height="${barH}" rx="3" fill="url(#remHatch)"/>
+      `;
+      if (remW >= 54) {
+        remHtml += `
+          <text x="${(currX + remW / 2).toFixed(1)}" y="${barY + 20}" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#b45309">
+            端材
+          </text>
+          <text x="${(currX + remW / 2).toFixed(1)}" y="${barY + 35}" text-anchor="middle" font-size="10" font-weight="bold" fill="#b45309">
+            ${item.remainderLen.toFixed(2)}m
+          </text>
+        `;
+      } else {
+        remHtml += `
+          <text x="${(currX + remW / 2).toFixed(1)}" y="${barY - 8}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#b45309">
+            端材 ${item.remainderLen.toFixed(2)}m
+          </text>
+        `;
+      }
+    }
+
+    // 上部：定尺全体寸法線
+    const dimTopHtml = `
+      <line x1="${barX}" y1="${barY - 22}" x2="${barX + barW}" y2="${barY - 22}" stroke="#475569" stroke-width="1.3"/>
+      <line x1="${barX}" y1="${barY - 27}" x2="${barX}" y2="${barY - 17}" stroke="#475569" stroke-width="1.3"/>
+      <line x1="${barX + barW}" y1="${barY - 27}" x2="${barX + barW}" y2="${barY - 17}" stroke="#475569" stroke-width="1.3"/>
+      <rect x="${svgW / 2 - 48}" y="${barY - 31}" width="96" height="16" fill="#f8fafc"/>
+      <text x="${svgW / 2}" y="${barY - 19}" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#334155">
+        定尺 ${item.stockLen.toFixed(1)} m
+      </text>
+    `;
+
+    // 下部サマリーテキスト
+    const summaryHtml = `
+      <text x="${svgW / 2}" y="${barY + barH + 28}" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1f2937">
+        1本から <tspan fill="#1e3a8a">${item.perStock} 本</tspan> 取り ／ 端材 <tspan fill="#d97706">${item.remainderLen.toFixed(2)} m</tspan>（${item.qty}本必要 → 定尺 <tspan fill="#1e3a8a">${item.neededStocks} 本</tspan> 購入）
+      </text>
+      <text x="${svgW / 2}" y="${barY + barH + 48}" text-anchor="middle" font-size="10" fill="#64748b">
+        ※切代（切断刃厚）および端材の別用途流用は未考慮の単純カット割りです
+      </text>
+    `;
+
+    svg.innerHTML = titleHtml + dimTopHtml + segsHtml + remHtml + summaryHtml;
+  }
+
+  // 初期描画
+  renderInputRows();
+  calculate();
+</script>
+</body>
+</html>

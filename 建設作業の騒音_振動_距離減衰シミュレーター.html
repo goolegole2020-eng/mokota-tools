@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>建設作業の騒音・振動 距離減衰シミュレーター｜建設施工計画・環境対策ツール</title>
+  <meta name="description" content="バックホウ・ブルドーザ・バイブロハンマ等の建設作業における騒音・振動の距離減衰、複数台合成レベル、防音シート・仮囲い低減効果、特定建設作業基準（85dB/75dB）の適合判定と必要離隔距離をリアルタイムSVGグラフ付きで算出する無料Webツールです。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 4px 0;
+    }
+    header p {
+      font-size: 0.8rem;
+      margin: 0;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* 広告プレースホルダー（本番時は背景や枠線を消してタグのみ配置） */
+    .ad-slot {
+      background: #e5e7eb;
+      border: 1px dashed #9ca3af;
+      color: #4b5563;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: #f3f4f6;
+      color: #374151;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .helper-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    /* 結果表示エリア */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .result-hero .main-val {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .result-hero .sub-val {
+      font-size: 0.92rem;
+      color: #374151;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 520px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box.highlight {
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+    .metric-box .m-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .metric-box .m-value {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    /* SVGグラフエリア */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .diagram-legend {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.78rem;
+      color: #475569;
+      margin-top: 6px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-line {
+      display: inline-block;
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+    }
+    .legend-line.dashed {
+      background: none;
+      border-top: 2px dashed #dc2626;
+      height: 0;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    /* 解説＆アフィリエイトエリア */
+    .guide-section h3 {
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin: 16px 0 6px 0;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">建設施工計画・環境対策サポート</span>
+  <h1>建設作業の騒音・振動 距離減衰シミュレーター</h1>
+  <p>音源レベル・距離・同時稼働台数・防音対策から予測dBと基準適合距離を即時算出</p>
+</header>
+
+<div class="container">
+
+  <!-- 【広告枠①】忍者アドマックス（スマホ/PC兼用バナー枠） -->
+  <div class="ad-slot">
+    【広告スペース①】ここに忍者アドマックスの広告タグ（320x50 または レスポンシブ）を貼り付け
+  </div>
+
+  <!-- 入力カード -->
+  <div class="card">
+    <h2 class="card-title">1. 音源・現場条件の入力</h2>
+
+    <!-- モード切替タブ -->
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="modeNoiseBtn" onclick="setMode('noise')">騒音レベル計算 (dB)</button>
+      <button type="button" class="mode-btn" id="modeVibBtn" onclick="setMode('vibration')">振動レベル計算 (dB)</button>
+    </div>
+
+    <div class="grid-2">
+      <!-- 左列：音源プリセット・基準距離・基準レベル・減衰係数 -->
+      <div>
+        <div class="form-group">
+          <label for="equipPreset">建設機械プリセット（目安値）</label>
+          <select id="equipPreset" onchange="applyEquipPreset()">
+            <!-- JSでモード別に切り替え -->
+          </select>
+        </div>
+
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label for="baseDist">基準距離 r₀ (m)</label>
+            <input type="number" id="baseDist" value="7" min="1" max="50" step="0.5" oninput="calculate()">
+          </div>
+          <div class="form-group">
+            <label for="baseLevel">基準レベル L₀ (dB)</label>
+            <input type="number" id="baseLevel" value="78" min="30" max="130" step="0.5" oninput="setManualPreset(); calculate();">
+          </div>
+        </div>
+
+        <!-- 振動モード時のみ表示する距離減衰係数 -->
+        <div class="form-group" id="vibCoefWrap" style="display:none;">
+          <label for="vibCoef">距離減衰係数 k（-k·log₁₀(r/r₀)）</label>
+          <select id="vibCoef" onchange="calculate()">
+            <option value="10">k = 10（軟弱地盤・減衰が小さい）</option>
+            <option value="15" selected>k = 15（一般的な地盤目安）</option>
+            <option value="20">k = 20（点音源・減衰が大きい）</option>
+          </select>
+          <div class="helper-text">※振動の距離減衰は地盤特性（N値・層構成）により変動します。安全側は k=10〜15 を目安にします。</div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="threshold">規制・管理基準値 (dB)</label>
+          <select id="threshold" onchange="calculate()">
+            <!-- JSでモード別に切り替え -->
+          </select>
+        </div>
+      </div>
+
+      <!-- 右列：予測距離・同時稼働台数・対策低減量 -->
+      <div>
+        <div class="form-group">
+          <label for="targetDist">予測したい距離 r (m)（音源〜敷地境界・民家）</label>
+          <div class="input-row">
+            <input type="number" id="targetDist" value="20" min="1" max="300" step="1" oninput="syncDistButtons(); calculate();">
+            <span style="font-weight:bold; white-space:nowrap;">m</span>
+          </div>
+          <div class="preset-btns" id="distPresets">
+            <button type="button" class="preset-btn" data-dist="10" onclick="setDist(10)">10m</button>
+            <button type="button" class="preset-btn" data-dist="15" onclick="setDist(15)">15m</button>
+            <button type="button" class="preset-btn active" data-dist="20" onclick="setDist(20)">20m</button>
+            <button type="button" class="preset-btn" data-dist="30" onclick="setDist(30)">30m</button>
+            <button type="button" class="preset-btn" data-dist="50" onclick="setDist(50)">50m</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="unitCount">同時稼働台数 n（同一レベル合成）</label>
+          <select id="unitCount" onchange="calculate()">
+            <option value="1" selected>1台（+0.0 dB）</option>
+            <option value="2">2台（+3.0 dB）</option>
+            <option value="3">3台（+4.8 dB）</option>
+            <option value="4">4台（+6.0 dB）</option>
+            <option value="5">5台（+7.0 dB）</option>
+            <option value="6">6台（+7.8 dB）</option>
+            <option value="7">7台（+8.5 dB）</option>
+            <option value="8">8台（+9.0 dB）</option>
+            <option value="9">9台（+9.5 dB）</option>
+            <option value="10">10台（+10.0 dB）</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;" id="mitigationNoiseWrap">
+          <label for="mitigationNoise">防音対策・遮音低減量（目安）</label>
+          <select id="mitigationNoise" onchange="calculate()">
+            <option value="0" selected>なし（0 dB）</option>
+            <option value="5">防音シート（-5 dB）</option>
+            <option value="10">仮囲い・万能塀（-10 dB）</option>
+            <option value="15">防音パネル・防音ハウス（-15 dB）</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0; display:none;" id="mitigationVibWrap">
+          <label for="mitigationVib">防振対策・低減目安 (dB)</label>
+          <div class="input-row">
+            <input type="number" id="mitigationVib" value="0" min="0" max="20" step="1" oninput="calculate()">
+            <span style="font-weight:bold; white-space:nowrap;">dB 低減</span>
+          </div>
+          <div class="helper-text">※防振溝や低振動工法による低減効果の見込み値（任意入力）。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 計算結果カード -->
+  <div class="card">
+    <h2 class="card-title">2. 予測結果・基準判定</h2>
+
+    <div id="judgeAlert" class="alert-box alert-ok">
+      ✅ 適合：予測騒音レベルは基準値（85 dB）以下に収まっています。
+    </div>
+
+    <div class="result-hero">
+      <div class="sub" id="resHeroSub">距離 20.0 m 地点の予測騒音レベル</div>
+      <div class="main-val" id="resPredLevel">68.9 dB</div>
+      <div class="sub-val" id="resHeroDiff">
+        基準値 85 dB に対して <strong>-16.1 dB</strong>（適合） ／ 基準達成に必要な最小距離: <strong>3.1 m 以上</strong>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <div class="m-label" id="resAttenLabel">距離減衰量 (-20·log₁₀(r/r₀))</div>
+        <div class="m-value" id="resAtten">-9.1 dB</div>
+        <div class="m-label" id="resAttenSub">r₀=7.0m → r=20.0m</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">複数台合成増分 (+10·log₁₀(n))</div>
+        <div class="m-value" id="resMultiGain">+0.0 dB</div>
+        <div class="m-label" id="resMultiSub">同時稼働: 1台</div>
+      </div>
+      <div class="metric-box highlight">
+        <div class="m-label">基準達成に必要な最小距離</div>
+        <div class="m-value" id="resMinDist">3.1 m 以上</div>
+        <div class="m-label" id="resMinDistSub">対策低減: -0 dB 反映</div>
+      </div>
+    </div>
+
+    <!-- リアルタイムSVGグラフ -->
+    <div class="diagram-box">
+      <svg id="attenuationChart" width="100%" height="260" viewBox="0 0 680 260" style="max-width:680px;">
+        <!-- JSで動的に描画 -->
+      </svg>
+      <div class="diagram-legend">
+        <span class="legend-item"><span class="legend-line" style="background:#1e3a8a;"></span>予測減衰曲線</span>
+        <span class="legend-item"><span class="legend-line dashed"></span>規制・管理基準値</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#d97706;"></span>指定距離 r の予測点</span>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>本ツールの計算結果は、点音源の幾何減衰に基づく理論上の概算参考値です。実際の現場における騒音・振動レベルは、地盤条件（土質・地下水位）、地表面の吸収、周辺建物による反射・回折、暗騒音、建設機械の経年劣化等により変動します。施工計画書への記載や近隣説明・特定建設作業の適合確認にあたっては、必要に応じて公認の測定機器（騒音計・振動レベル計）による現地実測を行ってください。
+    </div>
+  </div>
+
+  <!-- 【広告枠②】忍者アドマックス（計算結果直下の高クリック率枠） -->
+  <div class="ad-slot">
+    【広告スペース②】ここに忍者アドマックスの広告タグ（レクタングル 300x250 等）を貼り付け
+  </div>
+
+  <!-- 技術士による解説＆アフィリエイト導線 -->
+  <div class="card guide-section">
+    <h2 class="card-title">施工計画・近隣対策のワンポイント解説</h2>
+
+    <h3>① 点音源の距離減衰（騒音は距離2倍で -6dB）と複数台合成</h3>
+    <p>
+      建設作業の騒音を点音源とみなした場合、<strong>距離が2倍になると約 6 dB 低下</strong>します（$-20\log_{10}(r/r_0)$）。また、同じレベルの重機が2台同時に稼働しても音量は2倍（単純加算）にはならず、エネルギー合成により<strong>+3.0 dB</strong>、3台で<strong>+4.8 dB</strong>、10台で<strong>+10.0 dB</strong>の増加となります。なお、振動は地盤の減衰特性に大きく左右されるため、安全側では係数 $k=10〜15$ を用いて概算するのが実務的です。
+    </p>
+
+    <h3>② 特定建設作業の届出と規制基準（騒音85dB・振動75dB）</h3>
+    <p>
+      くい打機、ブレーカ、バックホウなど著しい騒音・振動を発生する作業は「特定建設作業」として、原則<strong>作業開始の7日前までに市区町村へ届出</strong>が必要です。一般的な規制基準は敷地境界において<strong>騒音 85 dB 以下、振動 75 dB 以下</strong>（昼間）ですが、自治体独自の条例や静穏を要する病院・学校周辺ではより厳しい値が設定されるため、事前協議での確認が不可欠です。
+    </p>
+
+    <h3>③ 防音シート・仮囲い・低騒音型建設機械による実務的な低減対策</h3>
+    <p>
+      基準超過が懸念される場合は、まず<strong>低騒音型・低振動型建設機械</strong>の採用を基本とし、音源の近くに<strong>仮囲い（万能塀）や防音パネル</strong>を配置して回折減衰を確保します。あわせて、重機のアイドリングストップ・急発進の禁止、作業時間の調整、事前周知（工程・ピーク作業日の案内）を組み合わせることが、近隣トラブルを未然に防ぐ最善の施工管理です。
+    </p>
+
+    <!-- アフィリエイト誘導エリア -->
+    <div class="aff-box">
+      <h4>📚 建設環境・騒音振動対策の関連書籍・測定機器</h4>
+      <p style="margin:0 0 8px 0; font-size:0.83rem;">
+        近隣説明資料の作成根拠や、特定建設作業の現場管理・資格試験対策に役立つ定番資料・機器です。
+      </p>
+      <!-- ※以下のhrefをAmazonアソシエイトや楽天、ASPのリンクに差し替えてください -->
+      <a href="#" class="aff-link" rel="nofollow noopener">建設環境・騒音振動対策の実務書</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">1級土木施工管理技士 定番テキスト</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">デジタル騒音計・振動レベル計一覧</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営
+</footer>
+
+<script>
+  let currentMode = "noise"; // "noise" | "vibration"
+
+  // 騒音プリセット（一般的な建設機械の基準レベル目安）
+  const NOISE_PRESETS = [
+    { key: "bh",      label: "バックホウ (0.8m³)",          r0: 7,  L0: 78 },
+    { key: "bd",      label: "ブルドーザ (15t級)",           r0: 7,  L0: 82 },
+    { key: "cr",      label: "クレーン (ラフター25t)",        r0: 7,  L0: 75 },
+    { key: "vibro",   label: "バイブロハンマ",                r0: 10, L0: 88 },
+    { key: "pile",    label: "油圧パイルドライバ",            r0: 10, L0: 84 },
+    { key: "breaker", label: "コンクリートブレーカ",          r0: 10, L0: 92 },
+    { key: "gen",     label: "発電機 (防音型)",               r0: 7,  L0: 65 },
+    { key: "dump",    label: "ダンプトラック",                r0: 7,  L0: 76 },
+    { key: "manual",  label: "手動入力",                      r0: 7,  L0: 80 }
+  ];
+
+  // 振動プリセット（一般的な建設機械の基準レベル目安）
+  const VIB_PRESETS = [
+    { key: "vibro",   label: "バイブロハンマ",                r0: 10, L0: 78 },
+    { key: "pile",    label: "油圧パイルドライバ",            r0: 10, L0: 72 },
+    { key: "bh",      label: "バックホウ",                    r0: 5,  L0: 65 },
+    { key: "bd",      label: "ブルドーザ",                    r0: 5,  L0: 68 },
+    { key: "breaker", label: "コンクリートブレーカ",          r0: 5,  L0: 72 },
+    { key: "roller",  label: "振動ローラ",                    r0: 5,  L0: 74 },
+    { key: "manual",  label: "手動入力",                      r0: 5,  L0: 70 }
+  ];
+
+  // 基準値プリセット
+  const NOISE_THRESHOLDS = [
+    { val: 85, label: "騒音規制法・特定建設作業基準 (85 dB)" },
+    { val: 75, label: "自主管理基準・一般配慮 (75 dB)" },
+    { val: 65, label: "夜間・静穏地域目安 (65 dB)" }
+  ];
+
+  const VIB_THRESHOLDS = [
+    { val: 75, label: "振動規制法・特定建設作業基準 (75 dB)" },
+    { val: 65, label: "自主管理基準・配慮地域 (65 dB)" }
+  ];
+
+  function populateSelectors() {
+    const equipSel = document.getElementById("equipPreset");
+    const threshSel = document.getElementById("threshold");
+
+    if (currentMode === "noise") {
+      equipSel.innerHTML = NOISE_PRESETS.map(p =>
+        `<option value="${p.key}">${p.label}${p.key !== "manual" ? `（r₀=${p.r0}m / ${p.L0}dB）` : ""}</option>`
+      ).join("");
+      threshSel.innerHTML = NOISE_THRESHOLDS.map(t =>
+        `<option value="${t.val}">${t.label}</option>`
+      ).join("");
+    } else {
+      equipSel.innerHTML = VIB_PRESETS.map(p =>
+        `<option value="${p.key}">${p.label}${p.key !== "manual" ? `（r₀=${p.r0}m / ${p.L0}dB）` : ""}</option>`
+      ).join("");
+      threshSel.innerHTML = VIB_THRESHOLDS.map(t =>
+        `<option value="${t.val}">${t.label}</option>`
+      ).join("");
+    }
+    applyEquipPreset();
+  }
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById("modeNoiseBtn").classList.toggle("active", mode === "noise");
+    document.getElementById("modeVibBtn").classList.toggle("active", mode === "vibration");
+    document.getElementById("vibCoefWrap").style.display = (mode === "vibration") ? "block" : "none";
+    document.getElementById("mitigationNoiseWrap").style.display = (mode === "noise") ? "block" : "none";
+    document.getElementById("mitigationVibWrap").style.display = (mode === "vibration") ? "block" : "none";
+    populateSelectors();
+  }
+
+  function applyEquipPreset() {
+    const key = document.getElementById("equipPreset").value;
+    const list = (currentMode === "noise") ? NOISE_PRESETS : VIB_PRESETS;
+    const found = list.find(p => p.key === key);
+    if (found && found.key !== "manual") {
+      document.getElementById("baseDist").value = found.r0;
+      document.getElementById("baseLevel").value = found.L0;
+    }
+    calculate();
+  }
+
+  function setManualPreset() {
+    document.getElementById("equipPreset").value = "manual";
+  }
+
+  function setDist(dist) {
+    document.getElementById("targetDist").value = dist;
+    syncDistButtons();
+    calculate();
+  }
+
+  function syncDistButtons() {
+    const val = parseFloat(document.getElementById("targetDist").value);
+    document.querySelectorAll("#distPresets .preset-btn").forEach(btn => {
+      btn.classList.toggle("active", parseFloat(btn.dataset.dist) === val);
+    });
+  }
+
+  function calculate() {
+    const r0 = Math.max(0.5, parseFloat(document.getElementById("baseDist").value) || 7);
+    const L0 = parseFloat(document.getElementById("baseLevel").value) || 0;
+    const r = Math.max(0.5, parseFloat(document.getElementById("targetDist").value) || 20);
+    const n = Math.max(1, parseInt(document.getElementById("unitCount").value, 10) || 1);
+    const threshold = parseFloat(document.getElementById("threshold").value) || 85;
+
+    const k = (currentMode === "noise")
+      ? 20
+      : (parseFloat(document.getElementById("vibCoef").value) || 15);
+
+    const mitigation = (currentMode === "noise")
+      ? (parseFloat(document.getElementById("mitigationNoise").value) || 0)
+      : Math.max(0, parseFloat(document.getElementById("mitigationVib").value) || 0);
+
+    // 距離減衰量 & 複数台合成増分
+    const distAtten = -k * Math.log10(r / r0);
+    const multiGain = 10 * Math.log10(n);
+    const predLevel = L0 + multiGain + distAtten - mitigation;
+    const diff = predLevel - threshold;
+
+    // 基準値達成に必要な最小距離 r_min: L0 + multiGain - mitigation - k*log10(r_min/r0) = threshold
+    const minDist = r0 * Math.pow(10, (L0 + multiGain - mitigation - threshold) / k);
+    const minDistText = minDist <= 0.5 ? "0.5 m 未満" : `${minDist.toFixed(1)} m 以上`;
+
+    // UI更新
+    const modeWord = (currentMode === "noise") ? "騒音" : "振動";
+    document.getElementById("resHeroSub").textContent = `距離 ${r.toFixed(1)} m 地点の予測${modeWord}レベル`;
+    document.getElementById("resPredLevel").textContent = `${predLevel.toFixed(1)} dB`;
+
+    const diffSign = diff > 0 ? "+" : "";
+    const statusText = diff <= 0 ? "適合" : "超過";
+    document.getElementById("resHeroDiff").innerHTML =
+      `基準値 ${threshold} dB に対して <strong>${diffSign}${diff.toFixed(1)} dB</strong>（${statusText}） ／ 基準達成に必要な最小距離: <strong>${minDistText}</strong>`;
+
+    document.getElementById("resAttenLabel").textContent = `距離減衰量 (-${k}·log₁₀(r/r₀))`;
+    document.getElementById("resAtten").textContent = `${distAtten > 0 ? "+" : ""}${distAtten.toFixed(1)} dB`;
+    document.getElementById("resAttenSub").textContent = `r₀=${r0.toFixed(1)}m → r=${r.toFixed(1)}m`;
+
+    document.getElementById("resMultiGain").textContent = `+${multiGain.toFixed(1)} dB`;
+    document.getElementById("resMultiSub").textContent = `同時稼働: ${n}台`;
+
+    document.getElementById("resMinDist").textContent = minDistText;
+    document.getElementById("resMinDistSub").textContent = `対策低減: -${mitigation} dB 反映`;
+
+    // アラート判定
+    const alertEl = document.getElementById("judgeAlert");
+    if (predLevel <= threshold - 3) {
+      alertEl.className = "alert-box alert-ok";
+      alertEl.textContent = `✅ 適合：予測${modeWord}レベル（${predLevel.toFixed(1)} dB）は基準値（${threshold} dB）以下に余裕をもって収まっています。`;
+    } else if (predLevel <= threshold) {
+      alertEl.className = "alert-box alert-warn";
+      alertEl.textContent = `⚠️ 注意（基準付近）：予測${modeWord}レベル（${predLevel.toFixed(1)} dB）は基準値（${threshold} dB）以下ですが余裕が少ないです。実測監視と配慮を推奨します。`;
+    } else if (predLevel <= threshold + 5) {
+      alertEl.className = "alert-box alert-warn";
+      alertEl.textContent = `⚠️ わずかに超過：予測${modeWord}レベル（${predLevel.toFixed(1)} dB）が基準値（${threshold} dB）を ${diff.toFixed(1)} dB 上回っています。${minDistText} の離隔または追加対策を検討してください。`;
+    } else {
+      alertEl.className = "alert-box alert-danger";
+      alertEl.textContent = `🚨 基準超過：予測${modeWord}レベル（${predLevel.toFixed(1)} dB）が基準値（${threshold} dB）を大幅に超過しています（+${diff.toFixed(1)} dB）。対策強化または工法の変更が必要です。`;
+    }
+
+    drawChart(r0, L0, multiGain, mitigation, k, r, predLevel, threshold);
+  }
+
+  function drawChart(r0, L0, multiGain, mitigation, k, targetR, targetLevel, threshold) {
+    const svg = document.getElementById("attenuationChart");
+    const svgW = 680;
+    const svgH = 260;
+    const padL = 56;
+    const padR = 28;
+    const padTop = 30;
+    const padBottom = 42;
+    const chartW = svgW - padL - padR;
+    const chartH = svgH - padTop - padBottom;
+
+    const minX = 5;
+    const maxX = Math.max(60, Math.ceil((targetR * 1.2) / 10) * 10);
+
+    // 曲線サンプル
+    const samples = [];
+    const steps = 60;
+    for (let i = 0; i <= steps; i++) {
+      const dist = minX + (maxX - minX) * (i / steps);
+      const val = L0 + multiGain - mitigation - k * Math.log10(dist / r0);
+      samples.push({ dist, val });
+    }
+
+    const vals = samples.map(s => s.val).concat([threshold, targetLevel]);
+    const rawMinY = Math.min(...vals);
+    const rawMaxY = Math.max(...vals);
+    const minY = Math.floor((rawMinY - 5) / 5) * 5;
+    const maxY = Math.ceil((rawMaxY + 5) / 5) * 5;
+
+    const toX = (x) => padL + ((x - minX) / (maxX - minX)) * chartW;
+    const toY = (y) => padTop + chartH - ((y - minY) / Math.max(maxY - minY, 1)) * chartH;
+
+    let gridHtml = "";
+    // Y軸グリッド
+    const ySpan = maxY - minY;
+    const yStep = ySpan > 50 ? 10 : 5;
+    for (let y = minY; y <= maxY; y += yStep) {
+      const py = toY(y);
+      gridHtml += `
+        <line x1="${padL}" y1="${py}" x2="${svgW - padR}" y2="${py}" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="${padL - 8}" y="${py + 4}" text-anchor="end" font-size="10.5" fill="#64748b">${y}</text>
+      `;
+    }
+
+    // X軸グリッド
+    const xStep = maxX <= 60 ? 10 : (maxX <= 120 ? 20 : 50);
+    for (let x = 10; x <= maxX; x += xStep) {
+      const px = toX(x);
+      gridHtml += `
+        <line x1="${px}" y1="${padTop}" x2="${px}" y2="${padTop + chartH}" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="${px}" y="${padTop + chartH + 16}" text-anchor="middle" font-size="10.5" fill="#64748b">${x}m</text>
+      `;
+    }
+
+    // 曲線パス
+    const pathD = samples.map((s, idx) =>
+      `${idx === 0 ? "M" : "L"} ${toX(s.dist).toFixed(1)} ${toY(s.val).toFixed(1)}`
+    ).join(" ");
+
+    // 基準線 Y
+    const thY = toY(threshold);
+    // ターゲット点
+    const clampedTargetR = Math.min(Math.max(targetR, minX), maxX);
+    const tx = toX(clampedTargetR);
+    const ty = toY(targetLevel);
+    const labelAlign = (tx > svgW - 140) ? "end" : "start";
+    const labelDx = (tx > svgW - 140) ? -10 : 10;
+
+    svg.innerHTML = `
+      <text x="${svgW / 2}" y="17" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">
+        距離 r (m) と予測${currentMode === "noise" ? "騒音" : "振動"}レベル (dB) の減衰曲線
+      </text>
+      ${gridHtml}
+      <!-- 軸線 -->
+      <line x1="${padL}" y1="${padTop}" x2="${padL}" y2="${padTop + chartH}" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="${padL}" y1="${padTop + chartH}" x2="${svgW - padR}" y2="${padTop + chartH}" stroke="#94a3b8" stroke-width="1.5"/>
+      <!-- 軸ラベル -->
+      <text x="${padL + chartW / 2}" y="${svgH - 8}" text-anchor="middle" font-size="11" font-weight="bold" fill="#475569">音源からの距離 r (m)</text>
+      <text x="16" y="${padTop + chartH / 2}" text-anchor="middle" font-size="11" font-weight="bold" fill="#475569"
+            transform="rotate(-90 16 ${padTop + chartH / 2})">レベル (dB)</text>
+      <!-- 基準線 -->
+      <line x1="${padL}" y1="${thY}" x2="${svgW - padR}" y2="${thY}" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4"/>
+      <text x="${svgW - padR - 4}" y="${thY - 5}" text-anchor="end" font-size="10.5" font-weight="bold" fill="#dc2626">基準値 ${threshold} dB</text>
+      <!-- 減衰曲線 -->
+      <path d="${pathD}" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linejoin="round"/>
+      <!-- 予測点ガイド線 -->
+      <line x1="${tx}" y1="${ty}" x2="${tx}" y2="${padTop + chartH}" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,3"/>
+      <!-- 予測点ドット -->
+      <circle cx="${tx}" cy="${ty}" r="6" fill="#d97706" stroke="#ffffff" stroke-width="2"/>
+      <!-- 予測点ラベル -->
+      <text x="${tx + labelDx}" y="${Math.max(padTop + 12, ty - 8)}" text-anchor="${labelAlign}" font-size="11" font-weight="bold" fill="#b45309">
+        r=${targetR.toFixed(1)}m: ${targetLevel.toFixed(1)} dB
+      </text>
+    `;
+  }
+
+  // 初期化
+  populateSelectors();
+</script>
+</body>
+</html>

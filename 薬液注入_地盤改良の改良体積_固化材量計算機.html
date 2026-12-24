@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>薬液注入・地盤改良の改良体積＆固化材量計算機｜建設施工計画・地盤改良ツール</title>
+  <meta name="description" content="柱状改良（深層混合処理）・表層改良（浅層混合処理）・薬液注入（浸透・割裂注入）の対象土量、改良体積、固化材必要量（フレコン/紙袋/ローリー換算）、必要水量、概算発生残土量をリアルタイムSVG断面図付きで自動計算する無料Webツールです。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 4px 0;
+    }
+    header p {
+      font-size: 0.8rem;
+      margin: 0;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* 広告プレースホルダー（本番時は背景や枠線を消してタグのみ配置） */
+    .ad-slot {
+      background: #e5e7eb;
+      border: 1px dashed #9ca3af;
+      color: #4b5563;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 560px) {
+      .mode-switch { grid-template-columns: 1fr; }
+    }
+    .mode-btn {
+      padding: 10px 8px;
+      border: 1px solid var(--border);
+      background: #f3f4f6;
+      color: #374151;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .quick-presets-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+    .quick-presets-box .qp-title {
+      font-size: 0.78rem;
+      font-weight: bold;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .preset-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .sub-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .sub-box-title {
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .helper-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    /* 結果表示エリア */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .result-hero .main-val {
+      font-size: 2.05rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .result-hero .sub-val {
+      font-size: 0.92rem;
+      color: #374151;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 520px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box.highlight {
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+    .metric-box .m-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .metric-box .m-value {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    .metric-box .m-sub {
+      font-size: 0.76rem;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+    /* SVG図解エリア */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .diagram-title {
+      font-size: 0.88rem;
+      font-weight: bold;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    /* 解説＆アフィリエイトエリア */
+    .guide-section h3 {
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin: 16px 0 6px 0;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">建設施工計画・地盤改良サポート</span>
+  <h1>薬液注入・地盤改良の改良体積＆固化材量計算機</h1>
+  <p>柱状改良・表層改良・薬液注入の改良体積、固化材必要量（荷姿換算）、水量・発生残土量を即時算出</p>
+</header>
+
+<div class="container">
+
+  <!-- 【広告枠①】忍者アドマックス（スマホ/PC兼用バナー枠） -->
+  <div class="ad-slot">
+    【広告スペース①】ここに忍者アドマックスの広告タグ（320x50 または レスポンシブ）を貼り付け
+  </div>
+
+  <!-- 入力カード -->
+  <div class="card">
+    <h2 class="card-title">1. 施工条件・改良仕様の入力</h2>
+
+    <!-- クイック現場プリセット -->
+    <div class="quick-presets-box">
+      <div class="qp-title">⚡ クイック現場プリセットから入力</div>
+      <div class="preset-btns">
+        <button type="button" class="preset-btn active" data-preset="retaining" onclick="applyPreset('retaining')">擁壁・構造物基礎 柱状φ800</button>
+        <button type="button" class="preset-btn" data-preset="surface" onclick="applyPreset('surface')">軟弱地盤 表層t=1.0m</button>
+        <button type="button" class="preset-btn" data-preset="grout" onclick="applyPreset('grout')">掘削背面 薬液注入</button>
+        <button type="button" class="preset-btn" data-preset="pipe" onclick="applyPreset('pipe')">管渠基礎 柱状φ600</button>
+      </div>
+    </div>
+
+    <!-- 改良工法モード切替 -->
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="modeColumnBtn" onclick="setMode('column')">柱状改良（深層混合処理）</button>
+      <button type="button" class="mode-btn" id="modeSurfaceBtn" onclick="setMode('surface')">表層改良（浅層混合処理）</button>
+      <button type="button" class="mode-btn" id="modeGroutBtn" onclick="setMode('grout')">薬液注入（浸透・割裂注入）</button>
+    </div>
+
+    <!-- 施工範囲（共通） -->
+    <div class="grid-3">
+      <div class="form-group">
+        <label for="areaLength">施工延長 L (m)</label>
+        <div class="input-row">
+          <input type="number" id="areaLength" value="20.0" min="0.5" max="1000" step="0.5" oninput="calculate()">
+          <span style="font-weight:bold;">m</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="areaWidth">施工幅員 W (m)</label>
+        <div class="input-row">
+          <input type="number" id="areaWidth" value="4.0" min="0.5" max="200" step="0.5" oninput="calculate()">
+          <span style="font-weight:bold;">m</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="impDepth">改良深さ H (m)</label>
+        <div class="input-row">
+          <input type="number" id="impDepth" value="5.0" min="0.2" max="50" step="0.2" oninput="calculate()">
+          <span style="font-weight:bold;">m</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 柱状改良専用設定 -->
+    <div id="columnOptions" class="sub-box">
+      <div class="sub-box-title">柱状改良（深層混合処理）の杭仕様</div>
+      <div class="grid-3">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="pileDiaMm">杭径 φ (mm)</label>
+          <select id="pileDiaMm" onchange="calculate()">
+            <option value="500">φ500 mm</option>
+            <option value="600">φ600 mm</option>
+            <option value="800" selected>φ800 mm</option>
+            <option value="1000">φ1000 mm</option>
+            <option value="1200">φ1200 mm</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="pilePitch">配置ピッチ P (m)</label>
+          <input type="number" id="pilePitch" value="1.4" min="0.5" max="5.0" step="0.1" oninput="calculate()">
+          <div class="helper-text">※正方形配置目安</div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="pileCountMode">本数の設定</label>
+          <select id="pileCountMode" onchange="togglePileCountMode(); calculate();">
+            <option value="auto" selected>ピッチから自動計算</option>
+            <option value="manual">本数を手動入力</option>
+          </select>
+        </div>
+      </div>
+      <div id="manualPileCountWrap" class="form-group" style="display:none; margin-top:10px; margin-bottom:0; max-width:220px;">
+        <label for="manualPileCount">施工杭本数 (本)</label>
+        <div class="input-row">
+          <input type="number" id="manualPileCount" value="42" min="1" max="5000" step="1" oninput="calculate()">
+          <span style="font-weight:bold;">本</span>
+        </div>
+      </div>
+    </div>
+
+    <hr style="border:none; border-top:1px solid #e5e7eb; margin:16px 0;">
+
+    <div class="grid-2">
+      <!-- 左列：改良率・添加量・固化材種類 -->
+      <div>
+        <div class="form-group">
+          <label for="impRatio" id="impRatioLabel">改良率 / 置換率 (%)</label>
+          <div class="input-row">
+            <input type="number" id="impRatio" value="25.6" min="1" max="100" step="0.5" oninput="calculate()">
+            <span style="font-weight:bold;">%</span>
+          </div>
+          <div class="helper-text" id="impRatioHelper">※柱状改良は杭径とピッチから自動算出されます（手動時は本数反映）</div>
+        </div>
+
+        <div class="form-group">
+          <label for="materialType">固化材・薬液の種類</label>
+          <select id="materialType" onchange="onMaterialTypeChange(); calculate();">
+            <option value="slag" selected>高炉セメントB種</option>
+            <option value="opc">普通ポルトランドセメント</option>
+            <option value="stabilizer">セメント系固化材（一般軟弱土用）</option>
+            <option value="waterglass">薬液（水ガラス系・溶液型）</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="dosage" id="dosageLabel">固化材添加量 (kg/m³)</label>
+          <div class="input-row">
+            <input type="number" id="dosage" value="180" min="10" max="600" step="5" oninput="calculate()">
+            <span id="dosageUnit" style="font-weight:bold; white-space:nowrap;">kg/m³</span>
+          </div>
+          <div class="helper-text" id="dosageHelper">※改良体積 1m³ あたりの設計添加量（標準目安: 100〜250 kg/m³）</div>
+        </div>
+      </div>
+
+      <!-- 右列：水セメント比・ロス率・荷姿 -->
+      <div>
+        <div class="form-group">
+          <label for="wcRatio">水セメント比 W/C (%)</label>
+          <div class="input-row">
+            <input type="number" id="wcRatio" value="80" min="0" max="200" step="5" oninput="calculate()">
+            <span style="font-weight:bold;">%</span>
+          </div>
+          <div class="helper-text">※粉体撹拌は 0%、スラリー撹拌は 60〜100%、薬液は水希釈目安</div>
+        </div>
+
+        <div class="form-group">
+          <label for="lossRate">ロス・割増率 (%)</label>
+          <div class="input-row">
+            <input type="number" id="lossRate" value="5" min="0" max="50" step="1" oninput="calculate()">
+            <span style="font-weight:bold;">%</span>
+          </div>
+          <div class="helper-text">※ホース内残・飛散・地盤ムラ等の現場割増（標準: 5%）</div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="packType">荷姿・搬入単位</label>
+          <select id="packType" onchange="calculate()">
+            <option value="flecon" selected>1t フレコンバッグ（1,000 kg/袋）</option>
+            <option value="bag25">25kg 紙袋（25 kg/袋）</option>
+            <option value="lorry">バルクローリー車（10t車換算）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 計算結果カード -->
+  <div class="card">
+    <h2 class="card-title">2. 計算結果・固化材必要量＆断面イメージ</h2>
+
+    <div id="impAlert" class="alert-box alert-ok">
+      ✅ 標準的な改良計画です。施工前に必ず現地土を用いた室内配合試験で設計添加量を確認してください。
+    </div>
+
+    <div class="result-hero">
+      <div class="sub" id="heroSubLabel">総固化材必要量（ロス 5% 割増込み）</div>
+      <div class="main-val" id="resTotalMat">19.44 t</div>
+      <div class="sub-val" id="resPackVal">
+        荷姿換算: <strong>20 袋（1tフレコン）</strong> ／ 設計正味量: 18.51 t
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <div class="m-label">対象土量 / 改良体積</div>
+        <div class="m-value" id="resVolumes">400.0 / 102.9 m³</div>
+        <div class="m-sub" id="resVolSub">延長20m × 幅4m × 深さ5m</div>
+      </div>
+      <div class="metric-box highlight">
+        <div class="m-label">必要水量 / スラリー総量目安</div>
+        <div class="m-value" id="resWaterSlurry">15.55 m³ / 21.8 m³</div>
+        <div class="m-sub" id="resWaterSub">（15,552 L ／ W/C = 80%）</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">概算発生残土量 / 10tダンプ</div>
+        <div class="m-value" id="resSpoil">約 21.8 m³ / 4 台</div>
+        <div class="m-sub" id="resSpoilSub">※スラリー体積相当（ほぐし率1.2倍換算目安）</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label" id="resRatioLabel">改良率（置換率）/ 杭本数</div>
+        <div class="m-value" id="resRatioVal">25.7% / 41本</div>
+        <div class="m-sub" id="resRatioSub">φ800mm × ピッチ1.4m</div>
+      </div>
+    </div>
+
+    <!-- リアルタイムSVG断面図 -->
+    <div class="diagram-box">
+      <div class="diagram-title">地盤改良・薬液注入 断面イメージ図</div>
+      <svg id="improvementSvg" width="100%" height="260" viewBox="0 0 600 260" style="max-width:600px;">
+        <!-- JSで動的に描画 -->
+      </svg>
+    </div>
+
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>本ツールの計算結果は施工計画・仮設検討・概算発注用の参考値です。実際の固化材添加量・薬液注入量・発生残土量は、現地の土質（含水比・有機物含有量・N値・透水係数）および施工機械の特性により大きく変動します。必ず施工前に<strong>室内配合試験（一軸圧縮試験等）</strong>を実施し、設計図書・各発注機関の標準仕様書・有資格者の責任において最終数量を確定してください。
+    </div>
+  </div>
+
+  <!-- 【広告枠②】忍者アドマックス（計算結果直下の高クリック率枠） -->
+  <div class="ad-slot">
+    【広告スペース②】ここに忍者アドマックスの広告タグ（レクタングル 300x250 等）を貼り付け
+  </div>
+
+  <!-- 技術士による解説＆アフィリエイト導線 -->
+  <div class="card guide-section">
+    <h2 class="card-title">施工計画・地盤改良のワンポイント解説</h2>
+
+    <h3>① 室内配合試験と現場添加量の決め方</h3>
+    <p>
+      地盤改良の固化材添加量は、経験値や概算表だけで決定するのではなく、必ず現地から採取した試料土で<strong>室内配合試験（3水準以上の添加量で材齢7日・28日の一軸圧縮試験）</strong>を行って決定します。さらに、現場の撹拌ムラや施工環境を考慮し、<strong>現場強度と室内強度の比（強度比 α = 0.5〜0.7 程度目安）</strong>を見込んで現場添加量を設定するのが基本です。
+    </p>
+
+    <h3>② 排土（残土・泥土）と環境対策（六価クロム溶出試験・pH管理）</h3>
+    <p>
+      深層混合処理（スラリー撹拌）では、注入するセメントスラリーの体積に近い量の<strong>改良泥土（排土・残土）</strong>が地上に押し出されます。仮置きヤードの容量や場外処分の運搬計画（10tダンプ台数・産廃/建設発生土の区分）を事前に見込んでおく必要があります。また、セメント系固化材を使用する場合は、<strong>六価クロム溶出試験</strong>および周辺排水の<strong>pH管理（中性化処理）</strong>を施工計画書に明記してください。
+    </p>
+
+    <h3>③ 荷姿（フレコン／紙袋／バルクローリー）の選定と搬入計画</h3>
+    <p>
+      小規模な表層改良や狭隘現場では<strong>25kg紙袋</strong>が扱いやすいですが、荷降ろし・投入の手間が増えます。中規模以上の現場では<strong>1tフレコンバッグ</strong>（クレーン・バックホウ吊り）が一般的です。大規模な柱状改良では、粉じん防止と連続供給の観点から<strong>バルクローリー車（10t車）＋セメントサイロ</strong>の組合せを検討すると施工効率と安全管理が大きく向上します。
+    </p>
+
+    <!-- アフィリエイト誘導エリア -->
+    <div class="aff-box">
+      <h4>📚 地盤改良・土質基礎・施工管理の関連書籍・現場アイテム</h4>
+      <p style="margin:0 0 8px 0; font-size:0.83rem;">
+        深層・浅層混合処理や薬液注入の設計・施工基準の確認、資格試験対策に役立つ定番資料・現場用品です。
+      </p>
+      <!-- ※以下のhrefをAmazonアソシエイトや楽天、ASPのリンクに差し替えてください -->
+      <a href="#" class="aff-link" rel="nofollow noopener">地盤改良・土質基礎 設計施工基準書</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">1級土木施工管理技士／技術士テキスト</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">フレコンバッグ・pH試験紙・現場用品一覧</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営
+</footer>
+
+<script>
+  let impMode = "column"; // "column" | "surface" | "grout"
+
+  const PRESETS = {
+    retaining: {
+      mode: "column",
+      L: 20.0, W: 4.0, H: 5.0,
+      dia: "800", pitch: 1.4, pileMode: "auto",
+      material: "slag", dosage: 180, wc: 80, loss: 5, pack: "flecon"
+    },
+    surface: {
+      mode: "surface",
+      L: 25.0, W: 10.0, H: 1.0,
+      ratio: 100,
+      material: "stabilizer", dosage: 120, wc: 0, loss: 5, pack: "flecon"
+    },
+    grout: {
+      mode: "grout",
+      L: 15.0, W: 3.0, H: 6.0,
+      ratio: 35,
+      material: "waterglass", dosage: 220, wc: 100, loss: 10, pack: "lorry"
+    },
+    pipe: {
+      mode: "column",
+      L: 30.0, W: 2.4, H: 3.5,
+      dia: "600", pitch: 1.2, pileMode: "auto",
+      material: "slag", dosage: 160, wc: 80, loss: 5, pack: "bag25"
+    }
+  };
+
+  function setMode(mode) {
+    impMode = mode;
+    document.getElementById("modeColumnBtn").classList.toggle("active", mode === "column");
+    document.getElementById("modeSurfaceBtn").classList.toggle("active", mode === "surface");
+    document.getElementById("modeGroutBtn").classList.toggle("active", mode === "grout");
+
+    document.getElementById("columnOptions").style.display = (mode === "column") ? "block" : "none";
+
+    const ratioEl = document.getElementById("impRatio");
+    const ratioLabel = document.getElementById("impRatioLabel");
+    const ratioHelper = document.getElementById("impRatioHelper");
+
+    if (mode === "column") {
+      ratioLabel.textContent = "改良率 / 置換率 (%) [自動算出]";
+      ratioEl.readOnly = true;
+      ratioEl.style.background = "#f3f4f6";
+      ratioHelper.textContent = "※柱状改良は杭径・ピッチ（または手動杭本数）から自動算出されます";
+      document.getElementById("resRatioLabel").textContent = "改良率（置換率）/ 杭本数";
+    } else if (mode === "surface") {
+      ratioLabel.textContent = "改良率 / 置換率 (%)";
+      ratioEl.readOnly = false;
+      ratioEl.style.background = "#ffffff";
+      ratioEl.value = 100;
+      ratioHelper.textContent = "※表層改良（全面混合）の標準値は 100% です";
+      document.getElementById("resRatioLabel").textContent = "改良率（置換率）";
+    } else {
+      ratioLabel.textContent = "空隙率・注入率 (%)";
+      ratioEl.readOnly = false;
+      ratioEl.style.background = "#ffffff";
+      if (parseFloat(ratioEl.value) > 70) ratioEl.value = 35;
+      ratioHelper.textContent = "※砂質土の空隙率・浸透注入率目安（30〜45%）";
+      document.getElementById("resRatioLabel").textContent = "空隙率・注入率";
+    }
+
+    calculate();
+  }
+
+  function togglePileCountMode() {
+    const mode = document.getElementById("pileCountMode").value;
+    document.getElementById("manualPileCountWrap").style.display = (mode === "manual") ? "block" : "none";
+  }
+
+  function onMaterialTypeChange() {
+    const mat = document.getElementById("materialType").value;
+    const isGroutMat = (mat === "waterglass");
+    document.getElementById("dosageLabel").textContent = isGroutMat ? "薬液注入量目安 (kgまたはL/m³)" : "固化材添加量 (kg/m³)";
+    document.getElementById("dosageUnit").textContent = isGroutMat ? "kg(L)/m³" : "kg/m³";
+    document.getElementById("dosageHelper").textContent = isGroutMat
+      ? "※注入土量 1m³ あたりの薬液量目安（比重約1.0〜1.1程度換算）"
+      : "※改良体積 1m³ あたりの設計添加量（標準目安: 100〜250 kg/m³）";
+  }
+
+  function applyPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+
+    document.getElementById("areaLength").value = p.L;
+    document.getElementById("areaWidth").value = p.W;
+    document.getElementById("impDepth").value = p.H;
+    document.getElementById("materialType").value = p.material;
+    onMaterialTypeChange();
+    document.getElementById("dosage").value = p.dosage;
+    document.getElementById("wcRatio").value = p.wc;
+    document.getElementById("lossRate").value = p.loss;
+    document.getElementById("packType").value = p.pack;
+
+    if (p.mode === "column") {
+      document.getElementById("pileDiaMm").value = p.dia;
+      document.getElementById("pilePitch").value = p.pitch;
+      document.getElementById("pileCountMode").value = p.pileMode;
+      togglePileCountMode();
+    } else {
+      document.getElementById("impRatio").value = p.ratio;
+    }
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.preset === key);
+    });
+
+    setMode(p.mode);
+  }
+
+  function formatNum(num, digits = 1) {
+    return num.toLocaleString("ja-JP", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+
+  function calculate() {
+    const L = Math.max(0.1, parseFloat(document.getElementById("areaLength").value) || 0);
+    const W = Math.max(0.1, parseFloat(document.getElementById("areaWidth").value) || 0);
+    const H = Math.max(0.1, parseFloat(document.getElementById("impDepth").value) || 0);
+
+    const targetVol = L * W * H; // 対象土量 m³
+    let impVol = 0;
+    let ratioPct = 100;
+    let pileCount = 0;
+    let diaMm = parseFloat(document.getElementById("pileDiaMm").value) || 800;
+    let pitch = Math.max(0.3, parseFloat(document.getElementById("pilePitch").value) || 1.4);
+
+    if (impMode === "column") {
+      const pileArea = Math.PI * Math.pow((diaMm / 1000) / 2, 2);
+      const pileCountMode = document.getElementById("pileCountMode").value;
+      if (pileCountMode === "manual") {
+        pileCount = Math.max(1, parseInt(document.getElementById("manualPileCount").value, 10) || 1);
+      } else {
+        const cols = Math.max(1, Math.round(L / pitch));
+        const rows = Math.max(1, Math.round(W / pitch));
+        pileCount = cols * rows;
+        document.getElementById("manualPileCount").value = pileCount;
+      }
+      impVol = pileArea * H * pileCount;
+      ratioPct = targetVol > 0 ? Math.min(100, (impVol / targetVol) * 100) : 0;
+      document.getElementById("impRatio").value = ratioPct.toFixed(1);
+    } else {
+      ratioPct = Math.min(100, Math.max(1, parseFloat(document.getElementById("impRatio").value) || 100));
+      impVol = targetVol * (ratioPct / 100);
+    }
+
+    const dosage = Math.max(1, parseFloat(document.getElementById("dosage").value) || 180); // kg/m³
+    const wcPct = Math.max(0, parseFloat(document.getElementById("wcRatio").value) || 0);
+    const lossPct = Math.max(0, parseFloat(document.getElementById("lossRate").value) || 0);
+    const packType = document.getElementById("packType").value;
+    const matType = document.getElementById("materialType").value;
+
+    // 固化材・薬液重量 (kg -> t)
+    const netKg = impVol * dosage;
+    const totalKg = netKg * (1 + lossPct / 100);
+    const netTon = netKg / 1000;
+    const totalTon = totalKg / 1000;
+
+    // 水量 & スラリー総量
+    const waterL = totalKg * (wcPct / 100);
+    const waterM3 = waterL / 1000;
+    // セメント比重約3.15（薬液は1.05目安）で絶対容積加算
+    const matDensity = (matType === "waterglass") ? 1.05 : 3.15;
+    const slurryM3 = (totalTon / matDensity) + waterM3;
+
+    // 概算発生残土量（地山相当＝スラリー注入体積目安、表層粉体は膨張少なめ）
+    let spoilBankM3 = slurryM3;
+    if (impMode === "surface" && wcPct === 0) {
+      spoilBankM3 = totalTon / matDensity;
+    } else if (impMode === "grout") {
+      spoilBankM3 = 0; // 浸透注入は原則排土なし（割裂時は逸泥注意）
+    }
+    const spoilLooseM3 = spoilBankM3 * 1.2; // ほぐし率1.2
+    // 10tダンプ1台あたりの積載土量目安: 約6.0 m³（ほぐし土量換算）
+    const dumpTrucks = spoilLooseM3 > 0 ? Math.ceil(spoilLooseM3 / 6.0) : 0;
+
+    // 荷姿換算
+    let packText = "";
+    if (packType === "flecon") {
+      const bags = Math.ceil(totalKg / 1000);
+      packText = `<strong>${bags.toLocaleString("ja-JP")} 袋</strong>（1tフレコン）`;
+    } else if (packType === "bag25") {
+      const bags = Math.ceil(totalKg / 25);
+      packText = `<strong>${bags.toLocaleString("ja-JP")} 袋</strong>（25kg紙袋）`;
+    } else {
+      const trucks = Math.ceil(totalTon / 10);
+      packText = `<strong>${trucks.toLocaleString("ja-JP")} 台</strong>（10tバルクローリー）`;
+    }
+
+    // UI更新
+    document.getElementById("heroSubLabel").textContent =
+      `総${matType === "waterglass" ? "薬液" : "固化材"}必要量（ロス ${lossPct}% 割増込み）`;
+    document.getElementById("resTotalMat").textContent = `${formatNum(totalTon, 2)} t`;
+    document.getElementById("resPackVal").innerHTML =
+      `荷姿換算: ${packText} ／ 設計正味量: ${formatNum(netTon, 2)} t`;
+
+    document.getElementById("resVolumes").textContent = `${formatNum(targetVol, 1)} / ${formatNum(impVol, 1)} m³`;
+    document.getElementById("resVolSub").textContent = `延長${L}m × 幅${W}m × 深さ${H}m`;
+
+    document.getElementById("resWaterSlurry").textContent = `${formatNum(waterM3, 2)} m³ / ${formatNum(slurryM3, 1)} m³`;
+    document.getElementById("resWaterSub").textContent = `（${Math.round(waterL).toLocaleString("ja-JP")} L ／ W/C = ${wcPct}%）`;
+
+    if (impMode === "grout") {
+      document.getElementById("resSpoil").textContent = `原則なし（逸泥監視）`;
+      document.getElementById("resSpoilSub").textContent = `※浸透注入の場合（割裂時は地表隆起・逸泥に注意）`;
+    } else {
+      document.getElementById("resSpoil").textContent = `約 ${formatNum(spoilLooseM3, 1)} m³ / ${dumpTrucks} 台`;
+      document.getElementById("resSpoilSub").textContent = `※地山約${formatNum(spoilBankM3, 1)}m³ × ほぐし1.2倍 ÷ 6m³/台`;
+    }
+
+    if (impMode === "column") {
+      document.getElementById("resRatioVal").textContent = `${ratioPct.toFixed(1)}% / ${pileCount}本`;
+      document.getElementById("resRatioSub").textContent = `φ${diaMm}mm × ピッチ${pitch}m`;
+    } else {
+      document.getElementById("resRatioVal").textContent = `${ratioPct.toFixed(1)} %`;
+      document.getElementById("resRatioSub").textContent = impMode === "surface" ? "表層改良 置換率" : "薬液注入 空隙率・注入率";
+    }
+
+    // ダイナミックアラート判定
+    const alertEl = document.getElementById("impAlert");
+    if (dosage >= 250) {
+      alertEl.className = "alert-box alert-danger";
+      alertEl.textContent = `🚨 高添加量注意（${dosage} kg/m³）：固化材添加量が高めです。発熱・ひび割れ・六価クロム溶出・排土量増加に注意し、必ず室内配合試験で再検証してください。`;
+    } else if (spoilLooseM3 >= 50) {
+      alertEl.className = "alert-box alert-warn";
+      alertEl.textContent = `⚠️ 発生残土量注意：ほぐし土量で約 ${formatNum(spoilLooseM3, 1)} m³（10tダンプ約${dumpTrucks}台分）の排土が見込まれます。仮置きスペースと場外処分・pH管理を計画してください。`;
+    } else if (impMode === "grout") {
+      alertEl.className = "alert-box alert-warn";
+      alertEl.textContent = `⚠️ 薬液注入管理：注入圧力・注入速度の管理を行い、周辺地盤の隆起・地下埋設物への影響・河川等への逸泥防止を徹底してください。`;
+    } else {
+      alertEl.className = "alert-box alert-ok";
+      alertEl.textContent = `✅ 計算完了：対象土量 ${formatNum(targetVol, 1)}m³ に対し、改良体積 ${formatNum(impVol, 1)}m³・必要量 ${formatNum(totalTon, 2)}t です。施工前に室内配合試験を実施してください。`;
+    }
+
+    drawImprovementSvg(W, H, targetVol, impVol, ratioPct, pileCount, diaMm, pitch);
+  }
+
+  function drawImprovementSvg(W, H, targetVol, impVol, ratioPct, pileCount, diaMm, pitch) {
+    const svg = document.getElementById("improvementSvg");
+    const glY = 66;
+    const zoneX = 110;
+    const zoneW = 380;
+    const maxZoneH = 148;
+    const zoneH = Math.max(70, Math.min(maxZoneH, 68 + H * 10));
+    const zoneBot = glY + zoneH;
+
+    let innerContent = "";
+    if (impMode === "column") {
+      // 柱状改良：杭を断面内に等間隔で描画
+      const cols = Math.max(2, Math.min(9, Math.round(W / pitch)));
+      const gap = zoneW / cols;
+      const colW = Math.max(18, Math.min(gap * 0.62, (diaMm / 1000) / Math.max(pitch, 0.5) * gap * 0.9));
+      for (let i = 0; i < cols; i++) {
+        const cx = zoneX + gap * i + gap / 2;
+        const x = cx - colW / 2;
+        innerContent += `
+          <rect x="${x.toFixed(1)}" y="${glY}" width="${colW.toFixed(1)}" height="${zoneH}" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
+          <line x1="${cx.toFixed(1)}" y1="${glY}" x2="${cx.toFixed(1)}" y2="${zoneBot}" stroke="#1e3a8a" stroke-width="1" stroke-dasharray="4,3" opacity="0.6"/>
+        `;
+      }
+      innerContent += `
+        <rect x="${zoneX}" y="${glY}" width="${zoneW}" height="${zoneH}" fill="none" stroke="#1e3a8a" stroke-width="1.8" stroke-dasharray="5,3"/>
+        <text x="${zoneX + zoneW / 2}" y="${glY - 22}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">
+          柱状改良（深層混合処理） φ${diaMm}mm ／ 計 ${pileCount}本
+        </text>
+      `;
+    } else if (impMode === "surface") {
+      // 表層改良：全面塗りつぶし＋ハッチ風ライン
+      innerContent += `
+        <rect x="${zoneX}" y="${glY}" width="${zoneW}" height="${zoneH}" fill="#cbd5e1" stroke="#1e3a8a" stroke-width="2.2"/>
+        <line x1="${zoneX}" y1="${glY + zoneH * 0.33}" x2="${zoneX + zoneW}" y2="${glY + zoneH * 0.33}" stroke="#64748b" stroke-width="1" stroke-dasharray="6,4"/>
+        <line x1="${zoneX}" y1="${glY + zoneH * 0.66}" x2="${zoneX + zoneW}" y2="${glY + zoneH * 0.66}" stroke="#64748b" stroke-width="1" stroke-dasharray="6,4"/>
+        <text x="${zoneX + zoneW / 2}" y="${glY + zoneH / 2 + 5}" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">
+          表層改良体（置換率 ${ratioPct.toFixed(1)}%）
+        </text>
+        <text x="${zoneX + zoneW / 2}" y="${glY - 22}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">
+          表層改良（浅層混合処理）
+        </text>
+      `;
+    } else {
+      // 薬液注入：浸透ドットパターン＋注入管
+      let dots = "";
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 11; c++) {
+          const dx = zoneX + 20 + c * 34 + (r % 2 === 0 ? 0 : 12);
+          const dy = glY + 22 + r * ((zoneH - 36) / 3);
+          if (dx < zoneX + zoneW - 12) {
+            dots += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="4" fill="#0284c7" opacity="0.45"/>`;
+          }
+        }
+      }
+      const pipes = [0.22, 0.5, 0.78].map(frac => {
+        const px = zoneX + zoneW * frac;
+        return `
+          <line x1="${px.toFixed(1)}" y1="${glY - 14}" x2="${px.toFixed(1)}" y2="${zoneBot - 10}" stroke="#dc2626" stroke-width="2.5"/>
+          <circle cx="${px.toFixed(1)}" cy="${glY - 14}" r="3.5" fill="#dc2626"/>
+        `;
+      }).join("");
+
+      innerContent += `
+        <rect x="${zoneX}" y="${glY}" width="${zoneW}" height="${zoneH}" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" stroke-dasharray="5,3"/>
+        ${dots}
+        ${pipes}
+        <text x="${zoneX + zoneW / 2}" y="${glY - 22}" text-anchor="middle" font-size="11" font-weight="bold" fill="#0369a1">
+          薬液注入（浸透・割裂注入） 注入率 ${ratioPct.toFixed(1)}%
+        </text>
+      `;
+    }
+
+    svg.innerHTML = `
+      <!-- 地盤ベース -->
+      <rect x="0" y="${glY}" width="600" height="${260 - glY}" fill="#f1f5f9"/>
+      <line x1="0" y1="${glY}" x2="600" y2="${glY}" stroke="#475569" stroke-width="2.5"/>
+      <text x="16" y="${glY - 8}" font-size="11" font-weight="bold" fill="#475569">GL (地表面)</text>
+
+      <!-- 改良ゾーン -->
+      ${innerContent}
+
+      <!-- 深さ寸法 H -->
+      <line x1="${zoneX - 24}" y1="${glY}" x2="${zoneX - 24}" y2="${zoneBot}" stroke="#334155" stroke-width="1.5"/>
+      <line x1="${zoneX - 30}" y1="${glY}" x2="${zoneX - 18}" y2="${glY}" stroke="#334155" stroke-width="1.5"/>
+      <line x1="${zoneX - 30}" y1="${zoneBot}" x2="${zoneX - 18}" y2="${zoneBot}" stroke="#334155" stroke-width="1.5"/>
+      <text x="${zoneX - 34}" y="${glY + zoneH / 2 + 4}" text-anchor="end" font-size="10.5" font-weight="bold" fill="#334155">
+        H = ${H.toFixed(1)}m
+      </text>
+
+      <!-- 幅員寸法 W & 体積サマリー -->
+      <line x1="${zoneX}" y1="${zoneBot + 14}" x2="${zoneX + zoneW}" y2="${zoneBot + 14}" stroke="#334155" stroke-width="1.5"/>
+      <line x1="${zoneX}" y1="${zoneBot + 8}" x2="${zoneX}" y2="${zoneBot + 20}" stroke="#334155" stroke-width="1.5"/>
+      <line x1="${zoneX + zoneW}" y1="${zoneBot + 8}" x2="${zoneX + zoneW}" y2="${zoneBot + 20}" stroke="#334155" stroke-width="1.5"/>
+      <text x="${zoneX + zoneW / 2}" y="${zoneBot + 31}" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">
+        幅員 W = ${W.toFixed(1)}m ／ 改良体積 V = ${formatNum(impVol, 1)} m³（対象 ${formatNum(targetVol, 1)} m³）
+      </text>
+    `;
+  }
+
+  // 初期計算実行
+  setMode("column");
+</script>
+</body>
+</html>

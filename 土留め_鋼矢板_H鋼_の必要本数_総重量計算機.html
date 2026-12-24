@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>土留め（鋼矢板・H鋼）の必要本数・総重量計算機｜建設施工計画・仮設土留めツール</title>
+  <meta name="description" content="鋼矢板（II・III・IV・IIw・IIIw型）および親杭横矢板（H-200・250・300）の必要本数・総重量・運搬トラック台数・横矢板の必要面積と概算材積をリアルタイムSVG図解付きで自動計算する無料Webツールです。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 4px 0;
+    }
+    header p {
+      font-size: 0.8rem;
+      margin: 0;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* 広告プレースホルダー（本番時は背景や枠線を消してタグのみ配置） */
+    .ad-slot {
+      background: #e5e7eb;
+      border: 1px dashed #9ca3af;
+      color: #4b5563;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: #f3f4f6;
+      color: #374151;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .helper-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    /* 結果表示エリア */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .result-hero .main-val {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .result-hero .sub-val {
+      font-size: 0.92rem;
+      color: #374151;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 520px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box.highlight {
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+    .metric-box .m-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .metric-box .m-value {
+      font-size: 1.18rem;
+      font-weight: bold;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    .lagging-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+    .lagging-box .l-title {
+      font-weight: bold;
+      color: #166534;
+      margin-bottom: 4px;
+    }
+    /* SVG図解エリア */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    /* 解説＆アフィリエイトエリア */
+    .guide-section h3 {
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin: 16px 0 6px 0;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">建設施工計画・仮設管理サポート</span>
+  <h1>土留め（鋼矢板・H鋼）必要本数・総重量計算機</h1>
+  <p>掘削延長・深さ・根入れ長から必要本数・総重量・運搬台数・横矢板数量を即時算出</p>
+</header>
+
+<div class="container">
+
+  <!-- 【広告枠①】忍者アドマックス（スマホ/PC兼用バナー枠） -->
+  <div class="ad-slot">
+    【広告スペース①】ここに忍者アドマックスの広告タグ（320x50 または レスポンシブ）を貼り付け
+  </div>
+
+  <!-- 入力カード -->
+  <div class="card">
+    <h2 class="card-title">1. 土留め形式・掘削条件の入力</h2>
+
+    <!-- モード切替タブ -->
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="modeSheetBtn" onclick="setMode('sheet')">鋼矢板（シートパイル）</button>
+      <button type="button" class="mode-btn" id="modeHpileBtn" onclick="setMode('hpile')">親杭横矢板（H鋼）</button>
+    </div>
+
+    <div class="grid-2">
+      <!-- 左列：延長・辺数・深さ・根入れ -->
+      <div>
+        <div class="form-group">
+          <label for="sideMode">設置辺数（土留め配置）</label>
+          <select id="sideMode" onchange="toggleRectInput(); calculate();">
+            <option value="one" selected>片側（1辺のみ）</option>
+            <option value="two">両側（対面2辺）</option>
+            <option value="rect">矩形囲い（縦×横の4辺）</option>
+          </select>
+        </div>
+
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label for="excavLen" id="excavLenLabel">掘削延長 L (m)</label>
+            <input type="number" id="excavLen" value="20.0" min="1" max="500" step="0.5" oninput="calculate()">
+          </div>
+          <div class="form-group" id="rectWidthWrap" style="display:none;">
+            <label for="rectWidth">横延長 W (m)</label>
+            <input type="number" id="rectWidth" value="10.0" min="1" max="500" step="0.5" oninput="calculate()">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="excavDepth">掘削深さ H (m)</label>
+          <div class="input-row">
+            <input type="number" id="excavDepth" value="3.0" min="0.5" max="30" step="0.5" oninput="calculate()">
+            <span style="font-weight:bold;">m</span>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="embedMode">根入れ深さ（貫入長）D の指定</label>
+          <select id="embedMode" onchange="toggleEmbedInput(); calculate();">
+            <option value="1.0" selected>掘削深さの 1.0 倍（D = H）</option>
+            <option value="1.5">掘削深さの 1.5 倍（D = 1.5H）</option>
+            <option value="manual">手動入力（任意 m）</option>
+          </select>
+          <div class="input-row" id="embedManualWrap" style="display:none; margin-top:8px;">
+            <input type="number" id="embedManual" value="3.0" min="0.5" max="30" step="0.5" oninput="calculate()">
+            <span style="font-weight:bold;">m</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右列：規格・ピッチ・予備・運搬車両 -->
+      <div>
+        <!-- 鋼矢板規格 -->
+        <div id="sheetSpecWrap">
+          <div class="form-group">
+            <label for="sheetType">鋼矢板（シートパイル）規格</label>
+            <select id="sheetType" onchange="calculate()">
+              <option value="II">II型（有効幅 400mm / 48.0 kg/m）</option>
+              <option value="III" selected>III型（有効幅 400mm / 60.0 kg/m）</option>
+              <option value="IV">IV型（有効幅 400mm / 76.1 kg/m）</option>
+              <option value="IIw">IIw型（有効幅 600mm / 61.8 kg/m）</option>
+              <option value="IIIw">IIIw型（有効幅 600mm / 81.6 kg/m）</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 親杭横矢板規格 -->
+        <div id="hpileSpecWrap" style="display:none;">
+          <div class="form-group">
+            <label for="hpileType">親杭（H鋼）規格</label>
+            <select id="hpileType" onchange="calculate()">
+              <option value="H200" selected>H-200×200（49.9 kg/m）</option>
+              <option value="H250">H-250×250（72.4 kg/m）</option>
+              <option value="H300">H-300×300（94.0 kg/m）</option>
+            </select>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="form-group">
+              <label for="hpilePitch">親杭ピッチ</label>
+              <select id="hpilePitch" onchange="calculate()">
+                <option value="1.0">1.0 m</option>
+                <option value="1.2">1.2 m</option>
+                <option value="1.5" selected>1.5 m</option>
+                <option value="1.8">1.8 m</option>
+                <option value="2.0">2.0 m</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="laggingThick">横矢板の厚み</label>
+              <select id="laggingThick" onchange="calculate()">
+                <option value="30">30 mm</option>
+                <option value="45" selected>45 mm</option>
+                <option value="60">60 mm</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="spareCount">施工ロス・予備本数（枚 / 本）</label>
+          <select id="spareCount" onchange="calculate()">
+            <option value="0" selected>0 本（標準）</option>
+            <option value="1">1 本</option>
+            <option value="2">2 本</option>
+            <option value="3">3 本</option>
+            <option value="4">4 本</option>
+            <option value="5">5 本</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="truckType">運搬車両（実積載目安・積載係数反映）</label>
+          <select id="truckType" onchange="calculate()">
+            <option value="4t">4tトラック（積載目安 3.2t）</option>
+            <option value="10t" selected>10tトラック（積載目安 8.5t）</option>
+            <option value="trailer">20tトレーラー（積載目安 18.0t）</option>
+          </select>
+          <div class="helper-text">※鋼材の荷姿・長尺制限・固縛余力を考慮した実積載目安で台数を算出します。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 計算結果カード -->
+  <div class="card">
+    <h2 class="card-title">2. 計算結果・必要本数と運搬計画</h2>
+
+    <div id="pileAlert" class="alert-box alert-ok">
+      ✅ 計算完了：矢板長 6.0m は標準トラック輸送（12m以下）で対応可能な範囲です。
+    </div>
+
+    <div class="result-hero">
+      <div class="sub" id="resHeroSub">必要本数（鋼矢板 III型） ／ 1本あたり長さ</div>
+      <div class="main-val" id="resHeroMain">50 枚 ／ 長さ 6.0 m</div>
+      <div class="sub-val" id="resHeroDetail">本体 50枚 ＋ 予備 0枚（1本あたり重量: 360.0 kg）</div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight">
+        <div class="m-label">総重量（鋼材のみ）</div>
+        <div class="m-value" id="resTotalWeight">18.00 t</div>
+        <div class="m-label" id="resWeightSub">(18,000 kg)</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">総延長 ／ 総壁面積（根入れ込）</div>
+        <div class="m-value" id="resWallArea">20.0 m ／ 120.0 m²</div>
+        <div class="m-label" id="resExcavArea">掘削部壁面積: 60.0 m²</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">運搬トラック必要台数（延べ）</div>
+        <div class="m-value" id="resTruckTrips">3 台</div>
+        <div class="m-label" id="resTruckSub">10tトラック（目安 8.5t/台）</div>
+      </div>
+    </div>
+
+    <!-- 親杭横矢板モード時のみ表示 -->
+    <div class="lagging-box" id="laggingResult" style="display:none;">
+      <div class="l-title">🪵 横矢板（木矢板等）の必要数量目安</div>
+      <div id="laggingDetail">必要面積: <strong>60.0 m²</strong> ／ 概算材積（厚45mm）: <strong>2.70 m³</strong></div>
+    </div>
+
+    <!-- リアルタイムSVG図解 -->
+    <div class="diagram-box">
+      <svg id="pileSvg" width="100%" height="265" viewBox="0 0 540 265" style="max-width:560px;">
+        <!-- JSで動的に描画 -->
+      </svg>
+    </div>
+
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>本ツールの計算結果は施工計画・仮設検討用の概算参考値です。実際の土留め設計（安定計算・応力照査・切梁段数・根入れ長の決定）は、地盤調査結果（N値・地下水位・土質定数等）および最新の基準書に基づき、有資格者および現場責任者の判断にて最終確認を行ってください。
+    </div>
+  </div>
+
+  <!-- 【広告枠②】忍者アドマックス（計算結果直下の高クリック率枠） -->
+  <div class="ad-slot">
+    【広告スペース②】ここに忍者アドマックスの広告タグ（レクタングル 300x250 等）を貼り付け
+  </div>
+
+  <!-- 技術士による解説＆アフィリエイト導線 -->
+  <div class="card guide-section">
+    <h2 class="card-title">施工計画・仮設土留めのワンポイント解説</h2>
+
+    <h3>① 鋼矢板（シートパイル）と親杭横矢板の使い分け</h3>
+    <p>
+      <strong>鋼矢板</strong>は継手（インターロック）により止水性が高く、地下水位が高い地盤や軟弱地盤での掘削に最適です。一方、<strong>親杭横矢板（H鋼＋木矢板）</strong>は止水性はありませんが、比較的締まった地盤・地下水位の低い現場で経済的に施工でき、掘削を進めながら横矢板を落とし込むため騒音・振動を抑えやすいのが特徴です。
+    </p>
+
+    <h3>② 根入れ長と搬入・施工機械（バイブロ／サイレントパイラー）の注意点</h3>
+    <p>
+      土留めの根入れ長（D）は、砂質土のボイリングや粘性土のヒービング、全体安定（盤ぶくれ・転倒）を照査して決定します。施工計画では、周辺民家への振動・騒音条件を踏まえて<strong>バイブロハンマ（振動圧入）</strong>か<strong>サイレントパイラー（油圧圧入）</strong>を選定し、上空制限（架空線）や搬入路の進入幅も事前に確認します。
+    </p>
+
+    <h3>③ 12m超の長尺材運搬・継手管理</h3>
+    <p>
+      標準的な鋼矢板やH鋼の定尺・輸送目安は<strong>12m以下</strong>です。全長（H＋D）が12mを超える場合は、大型セミトレーラーの特殊車両通行許可や搬入路の旋回半径チェックが必要になります。現場への搬入が困難な場合は、<strong>分割搬入して現場で溶接継手（突合せ溶接等）</strong>を行う計画とし、非破壊検査（超音波探傷試験等）の工程も織り込んでおきます。
+    </p>
+
+    <!-- アフィリエイト誘導エリア -->
+    <div class="aff-box">
+      <h4>📚 仮設土留め・施工計画の関連書籍・現場アイテム</h4>
+      <p style="margin:0 0 8px 0; font-size:0.83rem;">
+        土留め工の設計・施工計画書の根拠基準や、資格試験対策・現場測量に役立つ定番資料です。
+      </p>
+      <!-- ※以下のhrefをAmazonアソシエイトや楽天、ASPのリンクに差し替えてください -->
+      <a href="#" class="aff-link" rel="nofollow noopener">道路土工 仮設構造物工指針（日本道路協会）</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">1級土木施工管理技士 定番テキスト</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">現場用レーザー距離計・鋼材管理アイテム</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営
+</footer>
+
+<script>
+  let currentMode = "sheet"; // "sheet" | "hpile"
+
+  // 鋼矢板規格テーブル (有効幅 m, 単位重量 kg/m)
+  const SHEET_SPECS = {
+    II:   { label: "II型",   width: 0.4, weight: 48.0 },
+    III:  { label: "III型",  width: 0.4, weight: 60.0 },
+    IV:   { label: "IV型",   width: 0.4, weight: 76.1 },
+    IIw:  { label: "IIw型",  width: 0.6, weight: 61.8 },
+    IIIw: { label: "IIIw型", width: 0.6, weight: 81.6 }
+  };
+
+  // H鋼規格テーブル (単位重量 kg/m)
+  const HPILE_SPECS = {
+    H200: { label: "H-200×200", weight: 49.9 },
+    H250: { label: "H-250×250", weight: 72.4 },
+    H300: { label: "H-300×300", weight: 94.0 }
+  };
+
+  // 運搬車両実積載目安 (t)
+  const TRUCK_SPECS = {
+    "4t":      { label: "4tトラック",     capTon: 3.2 },
+    "10t":     { label: "10tトラック",    capTon: 8.5 },
+    "trailer": { label: "20tトレーラー",  capTon: 18.0 }
+  };
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById("modeSheetBtn").classList.toggle("active", mode === "sheet");
+    document.getElementById("modeHpileBtn").classList.toggle("active", mode === "hpile");
+    document.getElementById("sheetSpecWrap").style.display = (mode === "sheet") ? "block" : "none";
+    document.getElementById("hpileSpecWrap").style.display = (mode === "hpile") ? "block" : "none";
+    calculate();
+  }
+
+  function toggleRectInput() {
+    const sideMode = document.getElementById("sideMode").value;
+    const isRect = (sideMode === "rect");
+    document.getElementById("rectWidthWrap").style.display = isRect ? "block" : "none";
+    document.getElementById("excavLenLabel").textContent = isRect ? "縦延長 L (m)" : "掘削延長 L (m)";
+  }
+
+  function toggleEmbedInput() {
+    const embedMode = document.getElementById("embedMode").value;
+    document.getElementById("embedManualWrap").style.display = (embedMode === "manual") ? "flex" : "none";
+  }
+
+  function formatNum(num, digits = 1) {
+    return num.toLocaleString("ja-JP", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+
+  function calculate() {
+    const sideMode = document.getElementById("sideMode").value;
+    const excavLen = Math.max(0.5, parseFloat(document.getElementById("excavLen").value) || 20.0);
+    const rectWidth = Math.max(0.5, parseFloat(document.getElementById("rectWidth").value) || 10.0);
+
+    // 総延長の算出
+    let totalPerimeter = excavLen;
+    if (sideMode === "two") {
+      totalPerimeter = excavLen * 2;
+    } else if (sideMode === "rect") {
+      totalPerimeter = (excavLen + rectWidth) * 2;
+    }
+
+    const H = Math.max(0.5, parseFloat(document.getElementById("excavDepth").value) || 3.0);
+    const embedMode = document.getElementById("embedMode").value;
+    let D = H;
+    if (embedMode === "1.0") {
+      D = H * 1.0;
+    } else if (embedMode === "1.5") {
+      D = H * 1.5;
+    } else {
+      D = Math.max(0.5, parseFloat(document.getElementById("embedManual").value) || 3.0);
+    }
+
+    const pileLen = H + D;
+    const spareCount = parseInt(document.getElementById("spareCount").value, 10) || 0;
+    const truckKey = document.getElementById("truckType").value;
+    const truck = TRUCK_SPECS[truckKey];
+
+    let specLabel = "";
+    let unitWord = "枚";
+    let baseCount = 0;
+    let totalCount = 0;
+    let unitWeightPerPileKg = 0;
+    let totalWeightTon = 0;
+    let laggingArea = 0;
+    let laggingVol = 0;
+    let laggingThickMm = 45;
+    let hpilePitch = 1.5;
+
+    if (currentMode === "sheet") {
+      const sheetKey = document.getElementById("sheetType").value;
+      const spec = SHEET_SPECS[sheetKey];
+      specLabel = `鋼矢板 ${spec.label}`;
+      unitWord = "枚";
+      baseCount = Math.ceil(totalPerimeter / spec.width);
+      totalCount = baseCount + spareCount;
+      unitWeightPerPileKg = spec.weight * pileLen;
+      totalWeightTon = (unitWeightPerPileKg * totalCount) / 1000;
+      document.getElementById("laggingResult").style.display = "none";
+    } else {
+      const hpileKey = document.getElementById("hpileType").value;
+      const spec = HPILE_SPECS[hpileKey];
+      hpilePitch = parseFloat(document.getElementById("hpilePitch").value) || 1.5;
+      laggingThickMm = parseFloat(document.getElementById("laggingThick").value) || 45;
+      specLabel = `親杭 ${spec.label}`;
+      unitWord = "本";
+      if (sideMode === "rect") {
+        baseCount = Math.ceil(totalPerimeter / hpilePitch);
+      } else if (sideMode === "two") {
+        baseCount = (Math.ceil(excavLen / hpilePitch) + 1) * 2;
+      } else {
+        baseCount = Math.ceil(excavLen / hpilePitch) + 1;
+      }
+      totalCount = baseCount + spareCount;
+      unitWeightPerPileKg = spec.weight * pileLen;
+      totalWeightTon = (unitWeightPerPileKg * totalCount) / 1000;
+
+      // 横矢板（掘削深さ H × 総延長）
+      laggingArea = totalPerimeter * H;
+      laggingVol = laggingArea * (laggingThickMm / 1000);
+      document.getElementById("laggingResult").style.display = "block";
+      document.getElementById("laggingDetail").innerHTML =
+        `必要面積: <strong>${formatNum(laggingArea, 1)} m²</strong> ／ 概算材積（厚${laggingThickMm}mm）: <strong>${formatNum(laggingVol, 2)} m³</strong>（総延長 ${formatNum(totalPerimeter, 1)}m × 掘削深さ ${H.toFixed(1)}m）`;
+    }
+
+    const totalWallArea = totalPerimeter * pileLen;
+    const excavWallArea = totalPerimeter * H;
+    const truckTrips = Math.max(1, Math.ceil(totalWeightTon / truck.capTon));
+
+    // UI更新
+    document.getElementById("resHeroSub").textContent = `必要本数（${specLabel}） ／ 1本あたり長さ (H + D)`;
+    document.getElementById("resHeroMain").textContent = `${totalCount.toLocaleString("ja-JP")} ${unitWord} ／ 長さ ${pileLen.toFixed(1)} m`;
+    document.getElementById("resHeroDetail").textContent =
+      `本体 ${baseCount}${unitWord} ＋ 予備 ${spareCount}${unitWord}（1本あたり重量: ${formatNum(unitWeightPerPileKg, 1)} kg）`;
+
+    document.getElementById("resTotalWeight").textContent = `${formatNum(totalWeightTon, 2)} t`;
+    document.getElementById("resWeightSub").textContent = `(${formatNum(totalWeightTon * 1000, 0)} kg)`;
+
+    document.getElementById("resWallArea").textContent = `${formatNum(totalPerimeter, 1)} m ／ ${formatNum(totalWallArea, 1)} m²`;
+    document.getElementById("resExcavArea").textContent = `掘削部壁面積: ${formatNum(excavWallArea, 1)} m²`;
+
+    document.getElementById("resTruckTrips").textContent = `${truckTrips} 台`;
+    document.getElementById("resTruckSub").textContent = `${truck.label}（目安 ${truck.capTon.toFixed(1)}t/台）`;
+
+    // アラート判定
+    const alertEl = document.getElementById("pileAlert");
+    if (pileLen > 12.0) {
+      alertEl.className = "alert-box alert-danger";
+      alertEl.textContent = `🚨 長尺材警告：矢板・親杭長が ${pileLen.toFixed(1)}m と12mを超えています。長尺輸送（特車申請・トレーラー搬入）または現場での継ぎ足し溶接（継手管理）を検討してください。`;
+    } else if (pileLen > 9.0) {
+      alertEl.className = "alert-box alert-warn";
+      alertEl.textContent = `⚠️ 搬入注意：矢板・親杭長が ${pileLen.toFixed(1)}m です。4t車での搬入は困難なため、10t車・トレーラーの進入路および上空制限（電線等）を確認してください。`;
+    } else {
+      alertEl.className = "alert-box alert-ok";
+      alertEl.textContent = `✅ 計算完了：全長 ${pileLen.toFixed(1)}m（掘削 ${H.toFixed(1)}m ＋ 根入れ ${D.toFixed(1)}m）は標準輸送範囲内です。`;
+    }
+
+    drawPileSvg(H, D, pileLen, totalPerimeter, baseCount, hpilePitch);
+  }
+
+  function drawPileSvg(H, D, pileLen, totalPerimeter, baseCount, hpilePitch) {
+    const svg = document.getElementById("pileSvg");
+    const glY = 58;
+    const maxWallPx = 158;
+    const pxPerM = maxWallPx / Math.max(pileLen, 0.5);
+    const hPx = Math.max(24, H * pxPerM);
+    const dPx = Math.max(24, D * pxPerM);
+    const excitBottomY = glY + hPx;
+    const pileBottomY = excitBottomY + dPx;
+
+    // 左側：断面図
+    const secPileX = 128;
+    const secPileW = currentMode === "sheet" ? 14 : 18;
+    const isHpile = (currentMode === "hpile");
+
+    let sectionHtml = `
+      <!-- 断面図タイトル -->
+      <text x="125" y="20" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">断面イメージ（高さ比率）</text>
+      <!-- 背面地盤 -->
+      <rect x="28" y="${glY}" width="${secPileX - 28}" height="${hPx + dPx + 22}" fill="#e5e7eb" stroke="#94a3b8" stroke-width="1"/>
+      <!-- 根入れ地盤 -->
+      <rect x="${secPileX + secPileW}" y="${excitBottomY}" width="84" height="${dPx + 22}" fill="#d6d3d1" stroke="#94a3b8" stroke-width="1"/>
+      <!-- 掘削空間 -->
+      <rect x="${secPileX + secPileW}" y="${glY}" width="84" height="${hPx}" fill="#f8fafc" stroke="none"/>
+      <text x="${secPileX + secPileW + 42}" y="${glY + hPx / 2 + 4}" text-anchor="middle" font-size="9.5" fill="#64748b">掘削側</text>
+      <!-- GL線 -->
+      <line x1="20" y1="${glY}" x2="${secPileX + secPileW + 84}" y2="${glY}" stroke="#475569" stroke-width="2"/>
+      <text x="26" y="${glY - 6}" font-size="10" font-weight="bold" fill="#475569">GL (地表面)</text>
+      <!-- 掘削底面線 -->
+      <line x1="${secPileX + secPileW}" y1="${excitBottomY}" x2="${secPileX + secPileW + 84}" y2="${excitBottomY}" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,2"/>
+      <!-- 矢板 / H鋼 -->
+      <rect x="${secPileX}" y="${glY - 8}" width="${secPileW}" height="${hPx + dPx + 8}" fill="${isHpile ? '#334155' : '#1e3a8a'}" rx="1"/>
+      ${isHpile ? `<rect x="${secPileX - 5}" y="${glY}" width="5" height="${hPx}" fill="#d97706"/>` : ``}
+      <!-- 寸法線: H -->
+      <line x1="${secPileX + secPileW + 76}" y1="${glY}" x2="${secPileX + secPileW + 76}" y2="${excitBottomY}" stroke="#059669" stroke-width="1.5"/>
+      <text x="${secPileX + secPileW + 82}" y="${glY + hPx / 2 + 4}" font-size="9.5" font-weight="bold" fill="#059669">H=${H.toFixed(1)}m</text>
+      <!-- 寸法線: D -->
+      <line x1="${secPileX + secPileW + 76}" y1="${excitBottomY}" x2="${secPileX + secPileW + 76}" y2="${pileBottomY}" stroke="#d97706" stroke-width="1.5"/>
+      <text x="${secPileX + secPileW + 82}" y="${excitBottomY + dPx / 2 + 4}" font-size="9.5" font-weight="bold" fill="#d97706">D=${D.toFixed(1)}m</text>
+      <!-- 寸法線: 全長 L -->
+      <line x1="80" y1="${glY}" x2="80" y2="${pileBottomY}" stroke="#dc2626" stroke-width="1.5"/>
+      <line x1="74" y1="${glY}" x2="86" y2="${glY}" stroke="#dc2626" stroke-width="1.5"/>
+      <line x1="74" y1="${pileBottomY}" x2="126" y2="${pileBottomY}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3,2"/>
+      <text x="72" y="${(glY + pileBottomY) / 2 - 4}" text-anchor="end" font-size="9.5" font-weight="bold" fill="#dc2626">全長</text>
+      <text x="72" y="${(glY + pileBottomY) / 2 + 9}" text-anchor="end" font-size="10" font-weight="bold" fill="#dc2626">${pileLen.toFixed(1)}m</text>
+    `;
+
+    // 右側：立面イメージ（延長方向配置）
+    const elevX = 296;
+    const elevW = 224;
+    let elevBars = "";
+
+    if (!isHpile) {
+      const dispCols = Math.min(14, Math.max(6, baseCount));
+      const bw = elevW / dispCols;
+      for (let i = 0; i < dispCols; i++) {
+        elevBars += `
+          <rect x="${elevX + i * bw}" y="${glY - 6}" width="${bw - 1.5}" height="${hPx + dPx + 6}"
+                fill="${i % 2 === 0 ? '#1e3a8a' : '#2563eb'}" opacity="0.9"/>
+        `;
+      }
+    } else {
+      // 親杭＋横矢板
+      const dispPiles = 5;
+      const gap = elevW / (dispPiles - 1);
+      // 横矢板（掘削部のみ）
+      elevBars += `<rect x="${elevX}" y="${glY}" width="${elevW}" height="${hPx}" fill="#fed7aa" stroke="#b45309" stroke-width="1"/>`;
+      const plankStep = Math.max(8, hPx / 5);
+      for (let py = glY + plankStep; py < excitBottomY; py += plankStep) {
+        elevBars += `<line x1="${elevX}" y1="${py}" x2="${elevX + elevW}" y2="${py}" stroke="#b45309" stroke-width="0.9" opacity="0.6"/>`;
+      }
+      // 親杭（H鋼）
+      for (let i = 0; i < dispPiles; i++) {
+        elevBars += `<rect x="${elevX + i * gap - 4}" y="${glY - 8}" width="8" height="${hPx + dPx + 8}" fill="#334155"/>`;
+      }
+    }
+
+    const elevHtml = `
+      <text x="${elevX + elevW / 2}" y="20" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">
+        立面配置イメージ（総延長 ${formatNum(totalPerimeter, 1)}m）
+      </text>
+      <!-- 根入れ背景 -->
+      <rect x="${elevX}" y="${excitBottomY}" width="${elevW}" height="${dPx + 22}" fill="#e5e7eb" opacity="0.65"/>
+      ${elevBars}
+      <!-- GL・底面線 -->
+      <line x1="${elevX - 8}" y1="${glY}" x2="${elevX + elevW + 8}" y2="${glY}" stroke="#475569" stroke-width="1.8"/>
+      <line x1="${elevX - 8}" y1="${excitBottomY}" x2="${elevX + elevW + 8}" y2="${excitBottomY}" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,2"/>
+      <!-- 下部注記 -->
+      <text x="${elevX + elevW / 2}" y="${pileBottomY + 26}" text-anchor="middle" font-size="9.5" fill="#475569">
+        ${!isHpile ? `本体 ${baseCount}枚（連続継手）` : `親杭 ${baseCount}本（ピッチ ${hpilePitch.toFixed(1)}m）＋横矢板`}
+      </text>
+    `;
+
+    svg.innerHTML = sectionHtml + elevHtml;
+  }
+
+  // 初期計算実行
+  calculate();
+</script>
+</body>
+</html>

@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>単管足場・仮囲い（万能塀）の部材数量ざっくり計算機｜建設施工計画・仮設管理ツール</title>
+  <meta name="description" content="単管足場（一側・本足場）および仮囲い・万能塀（フラットパネル・鋼板塀）の建地・布材・腕木・筋交い・クランプ・パネル枚数・控え材・概算総重量・運搬トラック台数をリアルタイムSVG立面図付きでざっくり計算する無料Webツールです。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 4px 0;
+    }
+    header p {
+      font-size: 0.8rem;
+      margin: 0;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* 広告プレースホルダー（本番時は背景や枠線を消してタグのみ配置） */
+    .ad-slot {
+      background: #e5e7eb;
+      border: 1px dashed #9ca3af;
+      color: #4b5563;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: #f3f4f6;
+      color: #374151;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .quick-presets-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+    .quick-presets-box .qp-title {
+      font-size: 0.78rem;
+      font-weight: bold;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .preset-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .helper-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    /* 結果表示エリア */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .result-hero .main-val {
+      font-size: 2.0rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .result-hero .sub-val {
+      font-size: 0.92rem;
+      color: #374151;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 560px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box.highlight {
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+    .metric-box .m-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .metric-box .m-value {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    .metric-box .m-sub {
+      font-size: 0.76rem;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+    /* SVG図解エリア */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .diagram-title {
+      font-size: 0.88rem;
+      font-weight: bold;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    /* 部材内訳テーブル */
+    .table-wrap {
+      overflow-x: auto;
+      margin-bottom: 14px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      min-width: 520px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: middle;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: bold;
+      text-align: left;
+      white-space: nowrap;
+    }
+    td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    td.center {
+      text-align: center;
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.total-row {
+      background: var(--primary-light);
+      font-weight: bold;
+      color: var(--primary);
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    /* 解説＆アフィリエイトエリア */
+    .guide-section h3 {
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin: 16px 0 6px 0;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">建設施工計画・仮設管理サポート</span>
+  <h1>単管足場・仮囲い（万能塀）の部材数量ざっくり計算機</h1>
+  <p>延長・高さ・スパン間隔から必要部材数・概算総重量・運搬トラック台数を即時算出</p>
+</header>
+
+<div class="container">
+
+  <!-- 【広告枠①】忍者アドマックス（スマホ/PC兼用バナー枠） -->
+  <div class="ad-slot">
+    【広告スペース①】ここに忍者アドマックスの広告タグ（320x50 または レスポンシブ）を貼り付け
+  </div>
+
+  <!-- 入力カード -->
+  <div class="card">
+    <h2 class="card-title">1. 仮設種別・寸法条件の入力</h2>
+
+    <!-- モード切替 -->
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="modeScaffoldBtn" onclick="setMode('scaffold')">単管足場（一側／本足場）</button>
+      <button type="button" class="mode-btn" id="modeFenceBtn" onclick="setMode('fence')">仮囲い・万能塀（鋼板塀）</button>
+    </div>
+
+    <!-- Mode A: 単管足場 -->
+    <div id="scaffoldInputs">
+      <div class="quick-presets-box">
+        <div class="qp-title">⚡ クイック現場プリセット（単管足場）</div>
+        <div class="preset-btns">
+          <button type="button" class="preset-btn" data-sp="small" onclick="applyScaffoldPreset('small', 10, 3.6, 'single', '1.8', '1.8')">小規模外壁 (10m×3.6m)</button>
+          <button type="button" class="preset-btn active" data-sp="medium" onclick="applyScaffoldPreset('medium', 20, 6.0, 'double', '1.8', '1.8')">中規模橋脚 (20m×6.0m)</button>
+          <button type="button" class="preset-btn" data-sp="large" onclick="applyScaffoldPreset('large', 36, 10.8, 'double', '1.8', '1.8')">大規模法面 (36m×10.8m)</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="form-group">
+            <label for="scaffoldType">足場タイプ</label>
+            <select id="scaffoldType" onchange="calculate()">
+              <option value="double" selected>本足場（2列）</option>
+              <option value="single">一側足場（1列）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="scafLength">施工延長 (m)</label>
+            <div class="input-row">
+              <input type="number" id="scafLength" value="20" min="1.5" max="500" step="0.5" oninput="clearScaffoldPreset(); calculate();">
+              <span style="font-weight:bold;">m</span>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="scafHeight">足場高さ (m)</label>
+            <div class="input-row">
+              <input type="number" id="scafHeight" value="6.0" min="1.5" max="30" step="0.3" oninput="clearScaffoldPreset(); calculate();">
+              <span style="font-weight:bold;">m</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="form-group">
+            <label for="spanPitch">建地スパン間隔 (m)</label>
+            <select id="spanPitch" onchange="clearScaffoldPreset(); calculate();">
+              <option value="1.5">1.5 m</option>
+              <option value="1.8" selected>1.8 m（標準）</option>
+              <option value="2.0">2.0 m</option>
+            </select>
+            <div class="helper-text">※単管足場の建地間隔は原則 1.85m 以下（労働安全衛生規則）が標準目安です</div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="tierPitch">布材段ピッチ (m)</label>
+            <select id="tierPitch" onchange="clearScaffoldPreset(); calculate();">
+              <option value="1.5">1.5 m</option>
+              <option value="1.8" selected>1.8 m（標準）</option>
+            </select>
+            <div class="helper-text">※作業床・手すり・中さん等の安全設備は現場条件に合わせて別途計上してください</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode B: 仮囲い・万能塀 -->
+    <div id="fenceInputs" style="display:none;">
+      <div class="quick-presets-box">
+        <div class="qp-title">⚡ クイック現場プリセット（仮囲い・万能塀）</div>
+        <div class="preset-btns">
+          <button type="button" class="preset-btn" data-fp="small" onclick="applyFencePreset('small', 20, '2.0', '0.5', 2.0, 4)">小規模ヤード (20m, H2.0m)</button>
+          <button type="button" class="preset-btn active" data-fp="std" onclick="applyFencePreset('std', 40, '2.0', '0.5', 2.0, 0)">標準現場 (40m, H2.0m)</button>
+          <button type="button" class="preset-btn" data-fp="high" onclick="applyFencePreset('high', 40, '3.0', '0.5', 1.8, 6)">高塀・防音重視 (40m, H3.0m)</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="form-group">
+            <label for="fenceLength">囲い総延長 (m)</label>
+            <div class="input-row">
+              <input type="number" id="fenceLength" value="40" min="1" max="1000" step="1" oninput="clearFencePreset(); calculate();">
+              <span style="font-weight:bold;">m</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="fenceHeight">パネル高さ (m)</label>
+            <select id="fenceHeight" onchange="clearFencePreset(); calculate();">
+              <option value="1.8">1.8 m</option>
+              <option value="2.0" selected>2.0 m（標準）</option>
+              <option value="3.0">3.0 m（高塀・防音）</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="panelWidth">パネル有効幅 (m)</label>
+            <select id="panelWidth" onchange="clearFencePreset(); calculate();">
+              <option value="0.5" selected>0.50 m（万能塀標準）</option>
+              <option value="0.55">0.55 m</option>
+              <option value="1.0">1.00 m（フラットパネル）</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div class="form-group">
+            <label for="strutPitch">控え・支柱間隔 (m)</label>
+            <div class="input-row">
+              <input type="number" id="strutPitch" value="2.0" min="1.0" max="4.0" step="0.2" oninput="clearFencePreset(); calculate();">
+              <span style="font-weight:bold;">m</span>
+            </div>
+            <div class="helper-text">※風荷重が大きい地域・H3.0m時は 1.5〜1.8m 程度への縮小を推奨</div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="gateWidth">ゲート（出入口）開口延長 (m)</label>
+            <div class="input-row">
+              <input type="number" id="gateWidth" value="0" min="0" max="30" step="0.5" oninput="clearFencePreset(); calculate();">
+              <span style="font-weight:bold;">m</span>
+            </div>
+            <div class="helper-text">※総延長からゲート開口分を差し引いてパネル枚数を算出します</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 計算結果カード -->
+  <div class="card">
+    <h2 class="card-title">2. 部材数量・概算総重量・立面イメージ</h2>
+
+    <div id="safetyAlert" class="alert-box alert-ok">
+      ✅ 標準条件：安全設備および風荷重対策を確認のうえ手配してください。
+    </div>
+
+    <div class="result-hero">
+      <div class="sub" id="heroSubLabel">概算総重量 ／ 運搬トラック延べ台数目安</div>
+      <div class="main-val" id="resHeroWeight">0.48 t（480 kg）</div>
+      <div class="sub-val" id="resHeroTruck">
+        運搬目安: <strong>2t平車 1台</strong> または <strong>4t平車 1台</strong>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight">
+        <div class="m-label" id="m1Label">建地本数（立管）</div>
+        <div class="m-value" id="m1Value">-- 本</div>
+        <div class="m-sub" id="m1Sub">--</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label" id="m2Label">布材・腕木（またはパネル）</div>
+        <div class="m-value" id="m2Value">--</div>
+        <div class="m-sub" id="m2Sub">--</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label" id="m3Label">クランプ・金具概算</div>
+        <div class="m-value" id="m3Value">-- 個</div>
+        <div class="m-sub" id="m3Sub">--</div>
+      </div>
+    </div>
+
+    <!-- リアルタイムSVG立面図 -->
+    <div class="diagram-box">
+      <div class="diagram-title" id="svgTitle">単管足場 立面イメージ図</div>
+      <svg id="scaffoldSvg" width="100%" height="190" viewBox="0 0 380 190" style="max-width:460px;">
+        <!-- JSで動的に描画 -->
+      </svg>
+    </div>
+
+    <!-- 部材数量内訳テーブル -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>部材名</th>
+            <th>規格目安</th>
+            <th style="text-align:right;">必要数量</th>
+            <th style="text-align:center;">単位</th>
+            <th style="text-align:right;">概算重量</th>
+          </tr>
+        </thead>
+        <tbody id="breakdownTableBody">
+          <!-- JSで動的に描画 -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>本ツールの計算結果は施工計画・仮設見積用のざっくり参考値です。単管パイプの定尺割り（4m・3m・2m・1m等）やロス率、作業床・手すり・巾木・養生メッシュシート、根入れコンクリート・アンカー金具等は現場条件に応じて別途計上してください。また、高さ10m以上かつ組立から解体まで60日以上の足場は労働安全衛生法第88条に基づく計画届等の対象となる場合があります。
+    </div>
+  </div>
+
+  <!-- 【広告枠②】忍者アドマックス（計算結果直下の高クリック率枠） -->
+  <div class="ad-slot">
+    【広告スペース②】ここに忍者アドマックスの広告タグ（レクタングル 300x250 等）を貼り付け
+  </div>
+
+  <!-- 技術士による解説＆アフィリエイト導線 -->
+  <div class="card guide-section">
+    <h2 class="card-title">施工計画・仮設管理のワンポイント解説</h2>
+
+    <h3>① 単管足場と枠組・次世代足場の使い分け・高さ制限の目安</h3>
+    <p>
+      単管足場（φ48.6mm鋼管）は狭隘地や不整形な構造物・橋脚・法面への追従性が高い反面、建地・布材の組立に手間がかかり、強度のバラつきが生じやすい特徴があります。一般に<strong>高さが10mを超える場合や長期間の作業足場では、枠組足場・くさび緊結式足場・次世代足場</strong>の採用が推奨されます。また、壁つなぎの設置や手すり・中さん・巾木の確実な配置を計画段階で確認してください。
+    </p>
+
+    <h3>② 仮囲い・万能塀の風荷重対策（控え材と壁つなぎ・メッシュシート注意）</h3>
+    <p>
+      高さ2.0m〜3.0mの仮囲い（万能塀）は受風面積が大きく、台風や突風による倒壊事故が発生しやすい仮設物です。<strong>控え材（斜め単管）の間隔縮小（1.8〜2.0m以下）と十分な根入れ・基礎ウェイト固定</strong>が必須です。特に3.0mの高塀や防音パネル、メッシュシート・広告シートを取り付ける場合は風荷重が急増するため、強風予報時にはシートの取り外しや一時養生手順を施工計画に明記しておくことが重要です。
+    </p>
+
+    <h3>③ 数量積算時のロス率とリース材管理（4m/3m/2mの定尺割りとクランプ紛失対策）</h3>
+    <p>
+      単管パイプは現場へ<strong>4.0m・3.0m・2.0m・1.0m等の定尺材</strong>で搬入されるため、計算上の総延長に対して<strong>5〜10%程度の割増（端数・予備材）</strong>を見込むと手配漏れを防げます。また、リース材で最も不足・紛失請求が起きやすいのが<strong>直交／自在クランプ・フックボルト・ベース金具</strong>です。搬入時と返却時の員数確認・箱単位管理を徹底することで、無駄な弁償コストを抑えられます。
+    </p>
+
+    <!-- アフィリエイト誘導エリア -->
+    <div class="aff-box">
+      <h4>📚 仮設工事・足場安全・施工計画の関連書籍・現場アイテム</h4>
+      <p style="margin:0 0 8px 0; font-size:0.83rem;">
+        仮設足場・仮囲いの基準確認や、日々の安全点検・リース材管理に役立つ定番資料・現場用品です。
+      </p>
+      <!-- ※以下のhrefをAmazonアソシエイトや楽天、ASPのリンクに差し替えてください -->
+      <a href="#" class="aff-link" rel="nofollow noopener">足場・仮設構造物の安全技術基準書</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">1級土木施工管理技士 施工計画テキスト</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">ラチェットレンチ・クランプ管理用品一覧</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営
+</footer>
+
+<script>
+  let activeMode = "scaffold"; // "scaffold" | "fence"
+
+  function setMode(mode) {
+    activeMode = mode;
+    document.getElementById("modeScaffoldBtn").classList.toggle("active", mode === "scaffold");
+    document.getElementById("modeFenceBtn").classList.toggle("active", mode === "fence");
+    document.getElementById("scaffoldInputs").style.display = (mode === "scaffold") ? "block" : "none";
+    document.getElementById("fenceInputs").style.display = (mode === "fence") ? "block" : "none";
+    document.getElementById("svgTitle").textContent = (mode === "scaffold") ? "単管足場 立面イメージ図" : "仮囲い・万能塀 立面イメージ図";
+    calculate();
+  }
+
+  function clearScaffoldPreset() {
+    document.querySelectorAll("#scaffoldInputs .preset-btn").forEach(b => b.classList.remove("active"));
+  }
+
+  function clearFencePreset() {
+    document.querySelectorAll("#fenceInputs .preset-btn").forEach(b => b.classList.remove("active"));
+  }
+
+  function applyScaffoldPreset(key, len, h, type, span, tier) {
+    document.getElementById("scafLength").value = len;
+    document.getElementById("scafHeight").value = h;
+    document.getElementById("scaffoldType").value = type;
+    document.getElementById("spanPitch").value = span;
+    document.getElementById("tierPitch").value = tier;
+    document.querySelectorAll("#scaffoldInputs .preset-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.sp === key);
+    });
+    calculate();
+  }
+
+  function applyFencePreset(key, len, h, pw, sp, gate) {
+    document.getElementById("fenceLength").value = len;
+    document.getElementById("fenceHeight").value = h;
+    document.getElementById("panelWidth").value = pw;
+    document.getElementById("strutPitch").value = sp;
+    document.getElementById("gateWidth").value = gate;
+    document.querySelectorAll("#fenceInputs .preset-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.fp === key);
+    });
+    calculate();
+  }
+
+  function fmt(num, digits = 0) {
+    return num.toLocaleString("ja-JP", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+
+  function calculate() {
+    if (activeMode === "scaffold") {
+      calcScaffold();
+    } else {
+      calcFence();
+    }
+  }
+
+  function calcScaffold() {
+    const type = document.getElementById("scaffoldType").value;
+    const isDouble = (type === "double");
+    const len = Math.max(1.0, parseFloat(document.getElementById("scafLength").value) || 20);
+    const h = Math.max(1.0, parseFloat(document.getElementById("scafHeight").value) || 6.0);
+    const spanPitch = parseFloat(document.getElementById("spanPitch").value) || 1.8;
+    const tierPitch = parseFloat(document.getElementById("tierPitch").value) || 1.8;
+
+    const spans = Math.max(1, Math.ceil(len / spanPitch));
+    const cols = isDouble ? 2 : 1;
+    const standards = (spans + 1) * cols; // 建地本数（立管）
+    const tiers = Math.max(1, Math.ceil(h / tierPitch));
+    const ledgers = spans * tiers * cols; // 布材本数（長手）
+    const putlogs = isDouble ? (spans + 1) * tiers : 0; // 腕木・つなぎ材（横方向）
+    const braces = Math.ceil(spans / 2) * Math.ceil(tiers / 2) * 2; // 筋交い本数（ざっくり目安）
+    const bases = standards; // ジャッキベース
+
+    // クランプ概算（直交＋自在）
+    const clampsOrtho = (spans + 1) * tiers * cols + putlogs;
+    const clampsSwivel = braces * 2;
+    const clampsTotal = clampsOrtho + clampsSwivel;
+
+    // 単管総延長 (m)
+    const braceUnitLen = Math.hypot(spanPitch * 2, tierPitch * 2);
+    const pipeTotalLen = (standards * h) + (ledgers * spanPitch) + (putlogs * 0.9) + (braces * braceUnitLen);
+
+    // 概算重量 (kg)
+    const wPipe = pipeTotalLen * 2.4; // φ48.6 t=2.4mm 約2.4kg/m
+    const wClamps = clampsTotal * 0.7;
+    const wBases = bases * 2.5;
+    const totalKg = wPipe + wClamps + wBases;
+    const totalTon = totalKg / 1000;
+
+    // 運搬トラック延べ台数目安（2t平: 1.8t積 / 4t平: 3.5t積目安）
+    const trucks2t = Math.max(1, Math.ceil(totalTon / 1.8));
+    const trucks4t = Math.max(1, Math.ceil(totalTon / 3.5));
+
+    // アラート
+    const alertEl = document.getElementById("safetyAlert");
+    if (h >= 10) {
+      alertEl.className = "alert-box alert-danger";
+      alertEl.textContent = `🚨 高所・計画届注意（高さ ${h.toFixed(1)}m）：10m以上かつ60日以上設置の場合は労働安全衛生法第88条の計画届対象となる可能性があります。枠組・次世代足場の採用や壁つなぎ間隔を必ず確認してください。`;
+    } else if (h >= 5) {
+      alertEl.className = "alert-box alert-warn";
+      alertEl.textContent = `⚠️ 中高層足場注意（高さ ${h.toFixed(1)}m）：風荷重・転倒防止のため、壁つなぎ・控えの確実な設置と、足場組立等作業主任者の選任・点検を実施してください。`;
+    } else {
+      alertEl.className = "alert-box alert-ok";
+      alertEl.textContent = `✅ 計算完了（${isDouble ? "本足場2列" : "一側足場1列"} ／ ${spans}スパン×${tiers}段）：現場手配時は4m・3m・2mの定尺割りと予備5〜10%を見込んでください。`;
+    }
+
+    // ヒーロー
+    document.getElementById("heroSubLabel").textContent = "概算総重量 ／ 運搬トラック延べ台数目安（単管足場）";
+    document.getElementById("resHeroWeight").textContent = `${totalTon.toFixed(2)} t（${fmt(Math.round(totalKg))} kg）`;
+    document.getElementById("resHeroTruck").innerHTML =
+      `運搬目安: <strong>2t平車 ${trucks2t}台</strong> または <strong>4t平車 ${trucks4t}台</strong> ／ 単管総延長: <strong>${fmt(pipeTotalLen, 1)} m</strong>`;
+
+    // 3指標
+    document.getElementById("m1Label").textContent = "建地本数（立管）";
+    document.getElementById("m1Value").textContent = `${fmt(standards)} 本`;
+    document.getElementById("m1Sub").textContent = `${spans + 1}通り × ${cols}列（高さ${h.toFixed(1)}m）`;
+
+    document.getElementById("m2Label").textContent = "布材 / 腕木 / 筋交い";
+    document.getElementById("m2Value").textContent = `${fmt(ledgers)} / ${fmt(putlogs)} / ${fmt(braces)}`;
+    document.getElementById("m2Sub").textContent = `${spans}スパン × ${tiers}段（長手/横/斜め）`;
+
+    document.getElementById("m3Label").textContent = "クランプ概算（直交＋自在）";
+    document.getElementById("m3Value").textContent = `${fmt(clampsTotal)} 個`;
+    document.getElementById("m3Sub").textContent = `ベース金具 ${fmt(bases)} 個（別途手すり等）`;
+
+    // 内訳テーブル
+    const tbody = document.getElementById("breakdownTableBody");
+    tbody.innerHTML = `
+      <tr>
+        <td>建地（立管）</td>
+        <td>φ48.6 t=2.4 (L=${h.toFixed(1)}m相当)</td>
+        <td class="num">${fmt(standards)}</td>
+        <td class="center">本</td>
+        <td class="num">${fmt(Math.round(standards * h * 2.4))} kg</td>
+      </tr>
+      <tr>
+        <td>布材（長手方向）</td>
+        <td>φ48.6 t=2.4 (L=${spanPitch.toFixed(1)}m相当)</td>
+        <td class="num">${fmt(ledgers)}</td>
+        <td class="center">本</td>
+        <td class="num">${fmt(Math.round(ledgers * spanPitch * 2.4))} kg</td>
+      </tr>
+      <tr>
+        <td>腕木・つなぎ材（横方向）</td>
+        <td>φ48.6 t=2.4 (L=0.9m相当)</td>
+        <td class="num">${fmt(putlogs)}</td>
+        <td class="center">本</td>
+        <td class="num">${fmt(Math.round(putlogs * 0.9 * 2.4))} kg</td>
+      </tr>
+      <tr>
+        <td>筋交い（斜めブレース）</td>
+        <td>φ48.6 t=2.4 (L=${braceUnitLen.toFixed(1)}m相当)</td>
+        <td class="num">${fmt(braces)}</td>
+        <td class="center">本</td>
+        <td class="num">${fmt(Math.round(braces * braceUnitLen * 2.4))} kg</td>
+      </tr>
+      <tr>
+        <td>クランプ（直交＋自在）</td>
+        <td>直交 ${fmt(clampsOrtho)} / 自在 ${fmt(clampsSwivel)}</td>
+        <td class="num">${fmt(clampsTotal)}</td>
+        <td class="center">個</td>
+        <td class="num">${fmt(Math.round(wClamps))} kg</td>
+      </tr>
+      <tr>
+        <td>ベース金具（ジャッキベース）</td>
+        <td>単管用標準ベース</td>
+        <td class="num">${fmt(bases)}</td>
+        <td class="center">個</td>
+        <td class="num">${fmt(Math.round(wBases))} kg</td>
+      </tr>
+      <tr class="total-row">
+        <td colspan="2">合計（概算総重量）</td>
+        <td class="num" colspan="2">単管総延長 ${fmt(pipeTotalLen, 1)} m</td>
+        <td class="num">${totalTon.toFixed(2)} t（${fmt(Math.round(totalKg))} kg）</td>
+      </tr>
+    `;
+
+    drawScaffoldSvg(spans, tiers, len, h, isDouble);
+  }
+
+  function calcFence() {
+    const totalLen = Math.max(1, parseFloat(document.getElementById("fenceLength").value) || 40);
+    const h = parseFloat(document.getElementById("fenceHeight").value) || 2.0;
+    const panelW = parseFloat(document.getElementById("panelWidth").value) || 0.5;
+    const strutPitch = Math.max(0.8, parseFloat(document.getElementById("strutPitch").value) || 2.0);
+    const gateW = Math.min(totalLen, Math.max(0, parseFloat(document.getElementById("gateWidth").value) || 0));
+
+    const effLen = Math.max(0, totalLen - gateW);
+    const panels = effLen > 0 ? Math.ceil(effLen / panelW) : 0;
+    const posts = effLen > 0 ? Math.ceil(effLen / strutPitch) + 1 : 0;
+    const railRows = (h >= 2.5) ? 3 : 2;
+    const rails = effLen > 0 ? Math.ceil(effLen / 4.0) * railRows : 0; // 4m単管換算
+    const struts = posts; // 控え材（斜め単管）
+    const weights = posts; // 基礎ウェイト／根入れ固定
+
+    // クランプ・フックボルト概算
+    const clamps = (posts * railRows) + (struts * 2);
+    const hooks = panels * railRows; // パネル1枚×胴縁段数
+
+    // 概算重量 (kg)
+    const panelUnitKg = h >= 2.8 ? 20 : (panelW >= 0.9 ? 20 : 12);
+    const wPanels = panels * panelUnitKg;
+    const postPipeLen = posts * (h + 0.3);
+    const railPipeLen = rails * 4.0;
+    const strutPipeLen = struts * (h * 1.15);
+    const totalPipeLen = postPipeLen + railPipeLen + strutPipeLen;
+    const wPipes = totalPipeLen * 2.4;
+    const wClamps = clamps * 0.7;
+    const wHooks = hooks * 0.15;
+    const totalKg = wPanels + wPipes + wClamps + wHooks;
+    const totalTon = totalKg / 1000;
+
+    // 運搬トラック延べ台数目安（2t平: 1.8t積 / 4t平: 3.5t積目安）
+    const trucks2t = Math.max(1, Math.ceil(totalTon / 1.8));
+    const trucks4t = Math.max(1, Math.ceil(totalTon / 3.5));
+
+    // アラート
+    const alertEl = document.getElementById("safetyAlert");
+    if (h >= 3.0) {
+      alertEl.className = "alert-box alert-danger";
+      alertEl.textContent = `🚨 高塀・風荷重注意（高さ ${h.toFixed(1)}m）：受風面積が大きく強風による倒壊リスクがあります。控え間隔を1.5〜1.8m以下にし、十分な根入れ・基礎ウェイトまたは壁つなぎを確保してください。`;
+    } else if (strutPitch > 2.0) {
+      alertEl.className = "alert-box alert-warn";
+      alertEl.textContent = `⚠️ 控え間隔注意（${strutPitch.toFixed(1)}m）：強風地域やシート掲示時は 2.0m 以下への縮小を検討してください。`;
+    } else {
+      alertEl.className = "alert-box alert-ok";
+      alertEl.textContent = `✅ 計算完了（有効延長 ${effLen.toFixed(1)}m ／ ゲート ${gateW.toFixed(1)}m 控除後）：必要パネル ${fmt(panels)}枚、支柱 ${fmt(posts)}本です。`;
+    }
+
+    // ヒーロー
+    document.getElementById("heroSubLabel").textContent = "概算総重量 ／ 運搬トラック延べ台数目安（仮囲い・万能塀）";
+    document.getElementById("resHeroWeight").textContent = `${totalTon.toFixed(2)} t（${fmt(Math.round(totalKg))} kg）`;
+    document.getElementById("resHeroTruck").innerHTML =
+      `運搬目安: <strong>2t平車 ${trucks2t}台</strong> または <strong>4t平車 ${trucks4t}台</strong> ／ 単管総延長: <strong>${fmt(totalPipeLen, 1)} m</strong>`;
+
+    // 3指標
+    document.getElementById("m1Label").textContent = "必要パネル枚数";
+    document.getElementById("m1Value").textContent = `${fmt(panels)} 枚`;
+    document.getElementById("m1Sub").textContent = `有効${effLen.toFixed(1)}m ÷ 幅${panelW.toFixed(2)}m`;
+
+    document.getElementById("m2Label").textContent = "単管支柱 / 控え材";
+    document.getElementById("m2Value").textContent = `${fmt(posts)} / ${fmt(struts)} 本`;
+    document.getElementById("m2Sub").textContent = `横胴縁 ${railRows}段（計 ${fmt(rails)} 本）`;
+
+    document.getElementById("m3Label").textContent = "クランプ / フックボルト";
+    document.getElementById("m3Value").textContent = `${fmt(clamps)} / ${fmt(hooks)}`;
+    document.getElementById("m3Sub").textContent = `基礎ウェイト・固定 ${fmt(weights)} 箇所`;
+
+    // 内訳テーブル
+    const tbody = document.getElementById("breakdownTableBody");
+    tbody.innerHTML = `
+      <tr>
+        <td>仮囲い・万能塀パネル</td>
+        <td>H=${h.toFixed(1)}m × W=${panelW.toFixed(2)}m（約${panelUnitKg}kg/枚）</td>
+        <td class="num">${fmt(panels)}</td>
+        <td class="center">枚</td>
+        <td class="num">${fmt(Math.round(wPanels))} kg</td>
+      </tr>
+      <tr>
+        <td>単管支柱</td>
+        <td>φ48.6 t=2.4 (L=${(h + 0.3).toFixed(1)}m相当)</td>
+        <td class="num">${fmt(posts)}</td>
+        <td class="center">本</td>
+        <td class="num">${fmt(Math.round(postPipeLen * 2.4))} kg</td>
+      </tr>
+      <tr>
+        <td>横単管（胴縁）</td>
+        <td>φ48.6 t=2.4 (L=4.0m換算 × ${railRows}段)</td>
+        <td class="num">${fmt(rails)}</td>
+        <td class="center">本</td>
+        <td class="num">${fmt(Math.round(railPipeLen * 2.4))} kg</td>
+      </tr>
+      <tr>
+        <td>控え材（斜め単管）</td>
+        <td>φ48.6 t=2.4 (L=${(h * 1.15).toFixed(1)}m相当)</td>
+        <td class="num">${fmt(struts)}</td>
+        <td class="center">本</td>
+        <td class="num">${fmt(Math.round(strutPipeLen * 2.4))} kg</td>
+      </tr>
+      <tr>
+        <td>基礎ウェイト／根入れ固定</td>
+        <td>支柱下端固定（現場条件別）</td>
+        <td class="num">${fmt(weights)}</td>
+        <td class="center">箇所</td>
+        <td class="num">別途</td>
+      </tr>
+      <tr>
+        <td>クランプ / フックボルト</td>
+        <td>単管固定用・パネル取付用</td>
+        <td class="num">${fmt(clamps)} / ${fmt(hooks)}</td>
+        <td class="center">個</td>
+        <td class="num">${fmt(Math.round(wClamps + wHooks))} kg</td>
+      </tr>
+      <tr class="total-row">
+        <td colspan="2">合計（概算総重量 ※ウェイト除く）</td>
+        <td class="num" colspan="2">単管総延長 ${fmt(totalPipeLen, 1)} m</td>
+        <td class="num">${totalTon.toFixed(2)} t（${fmt(Math.round(totalKg))} kg）</td>
+      </tr>
+    `;
+
+    drawFenceSvg(totalLen, effLen, gateW, h, railRows);
+  }
+
+  function drawScaffoldSvg(spans, tiers, len, h, isDouble) {
+    const svg = document.getElementById("scaffoldSvg");
+    const glY = 152;
+    const drawSpans = Math.min(8, spans);
+    const drawTiers = Math.min(5, tiers);
+    const leftX = 48;
+    const totalW = 284;
+    const maxH = 112;
+    const drawH = Math.max(54, Math.min(maxH, drawTiers * 24));
+    const topY = glY - drawH;
+    const spanW = totalW / drawSpans;
+    const tierH = drawH / drawTiers;
+
+    let lines = "";
+    // 建地（立管）
+    for (let i = 0; i <= drawSpans; i++) {
+      const x = leftX + i * spanW;
+      lines += `<line x1="${x.toFixed(1)}" y1="${glY}" x2="${x.toFixed(1)}" y2="${topY - 6}" stroke="#1e3a8a" stroke-width="${isDouble ? 2.6 : 2}"/>`;
+      if (isDouble) {
+        lines += `<line x1="${(x + 3.5).toFixed(1)}" y1="${glY}" x2="${(x + 3.5).toFixed(1)}" y2="${topY - 6}" stroke="#64748b" stroke-width="1.2" opacity="0.7"/>`;
+      }
+      // ジャッキベース
+      lines += `<rect x="${(x - 4).toFixed(1)}" y="${glY - 2}" width="8" height="4" fill="#d97706"/>`;
+    }
+    // 布材（長手）
+    for (let j = 1; j <= drawTiers; j++) {
+      const y = glY - j * tierH;
+      lines += `<line x1="${leftX}" y1="${y.toFixed(1)}" x2="${leftX + totalW}" y2="${y.toFixed(1)}" stroke="#334155" stroke-width="1.8"/>`;
+    }
+    // 筋交い（2スパンごとイメージ）
+    for (let i = 0; i < drawSpans; i += 2) {
+      const x1 = leftX + i * spanW;
+      const x2 = leftX + Math.min(drawSpans, i + 2) * spanW;
+      lines += `<line x1="${x1.toFixed(1)}" y1="${glY}" x2="${x2.toFixed(1)}" y2="${topY}" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,2"/>`;
+      lines += `<line x1="${x2.toFixed(1)}" y1="${glY}" x2="${x1.toFixed(1)}" y2="${topY}" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,2"/>`;
+    }
+
+    svg.innerHTML = `
+      <rect x="0" y="${glY}" width="380" height="38" fill="#e5e7eb"/>
+      <line x1="0" y1="${glY}" x2="380" y2="${glY}" stroke="#475569" stroke-width="2"/>
+      <text x="10" y="${glY - 5}" font-size="9.5" font-weight="bold" fill="#475569">GL</text>
+      ${lines}
+      <!-- 高さ寸法 -->
+      <line x1="30" y1="${topY}" x2="30" y2="${glY}" stroke="#1e3a8a" stroke-width="1.2"/>
+      <text x="26" y="${(topY + glY) / 2 + 3}" text-anchor="end" font-size="9.5" font-weight="bold" fill="#1e3a8a">${h.toFixed(1)}m</text>
+      <!-- 延長ラベル -->
+      <line x1="${leftX}" y1="${glY + 14}" x2="${leftX + totalW}" y2="${glY + 14}" stroke="#334155" stroke-width="1.2"/>
+      <text x="${leftX + totalW / 2}" y="${glY + 28}" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e3a8a">
+        延長 ${len.toFixed(1)}m（${spans}スパン × ${tiers}段 ／ ${isDouble ? "本足場" : "一側足場"}）
+      </text>
+      <text x="370" y="16" text-anchor="end" font-size="9" fill="#64748b">※赤破線＝筋交いイメージ</text>
+    `;
+  }
+
+  function drawFenceSvg(totalLen, effLen, gateW, h, railRows) {
+    const svg = document.getElementById("scaffoldSvg");
+    const glY = 152;
+    const leftX = 48;
+    const totalW = 284;
+    const drawH = h >= 2.8 ? 86 : (h >= 2.0 ? 68 : 60);
+    const topY = glY - drawH;
+
+    const gateRatio = totalLen > 0 ? Math.min(0.45, gateW / totalLen) : 0;
+    const gatePx = totalW * gateRatio;
+    const panelPx = totalW - gatePx;
+
+    let panelsHtml = "";
+    const numPanelLines = Math.max(4, Math.min(18, Math.round(panelPx / 16)));
+    const pStep = panelPx / numPanelLines;
+
+    if (panelPx > 4) {
+      panelsHtml += `<rect x="${leftX}" y="${topY}" width="${panelPx.toFixed(1)}" height="${drawH}" fill="#cbd5e1" stroke="#334155" stroke-width="1.8"/>`;
+      for (let i = 1; i < numPanelLines; i++) {
+        const px = leftX + i * pStep;
+        panelsHtml += `<line x1="${px.toFixed(1)}" y1="${topY}" x2="${px.toFixed(1)}" y2="${glY}" stroke="#64748b" stroke-width="0.9"/>`;
+      }
+      // 胴縁ライン（破線）
+      for (let r = 1; r <= railRows; r++) {
+        const ry = topY + (drawH / (railRows + 1)) * r;
+        panelsHtml += `<line x1="${leftX}" y1="${ry.toFixed(1)}" x2="${(leftX + panelPx).toFixed(1)}" y2="${ry.toFixed(1)}" stroke="#1e3a8a" stroke-width="1.4" stroke-dasharray="5,3"/>`;
+      }
+      // 控え材イメージ
+      for (let s = 1; s <= 3; s++) {
+        const sx = leftX + (panelPx * s) / 4;
+        panelsHtml += `<line x1="${sx.toFixed(1)}" y1="${topY + 10}" x2="${(sx + 10).toFixed(1)}" y2="${glY}" stroke="#d97706" stroke-width="2"/>`;
+      }
+    }
+
+    let gateHtml = "";
+    if (gatePx > 6) {
+      const gx = leftX + panelPx;
+      gateHtml = `
+        <rect x="${gx.toFixed(1)}" y="${topY + 4}" width="${gatePx.toFixed(1)}" height="${drawH - 4}" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.6" stroke-dasharray="4,2"/>
+        <text x="${(gx + gatePx / 2).toFixed(1)}" y="${topY + drawH / 2 + 4}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#1e3a8a">ゲート</text>
+      `;
+    }
+
+    svg.innerHTML = `
+      <rect x="0" y="${glY}" width="380" height="38" fill="#e5e7eb"/>
+      <line x1="0" y1="${glY}" x2="380" y2="${glY}" stroke="#475569" stroke-width="2"/>
+      <text x="10" y="${glY - 5}" font-size="9.5" font-weight="bold" fill="#475569">GL</text>
+      ${panelsHtml}
+      ${gateHtml}
+      <!-- 高さ寸法 -->
+      <line x1="30" y1="${topY}" x2="30" y2="${glY}" stroke="#1e3a8a" stroke-width="1.2"/>
+      <text x="26" y="${(topY + glY) / 2 + 3}" text-anchor="end" font-size="9.5" font-weight="bold" fill="#1e3a8a">${h.toFixed(1)}m</text>
+      <!-- 延長ラベル -->
+      <line x1="${leftX}" y1="${glY + 14}" x2="${leftX + totalW}" y2="${glY + 14}" stroke="#334155" stroke-width="1.2"/>
+      <text x="${leftX + totalW / 2}" y="${glY + 28}" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e3a8a">
+        総延長 ${totalLen.toFixed(1)}m（有効 ${effLen.toFixed(1)}m ／ ゲート ${gateW.toFixed(1)}m）
+      </text>
+      <text x="370" y="16" text-anchor="end" font-size="9" fill="#64748b">※青破線＝胴縁 / 橙＝控え材</text>
+    `;
+  }
+
+  // 初期化
+  calculate();
+</script>
+</body>
+</html>

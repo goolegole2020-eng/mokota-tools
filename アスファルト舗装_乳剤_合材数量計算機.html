@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>アスファルト舗装・乳剤・合材数量計算機｜建設施工計画・舗装工数量ツール</title>
+  <meta name="description" content="延長×幅員または面積から、表層・基層のアスファルト合材必要量(t・ロス率込)、ダンプ運搬延べ台数、プライムコート・タックコート乳剤量(L・ドラム缶本数)、路盤砕石数量をリアルタイムSVG舗装断面図付きで自動計算する無料Webツールです。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 4px 0;
+    }
+    header p {
+      font-size: 0.8rem;
+      margin: 0;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* 広告プレースホルダー（本番時は背景や枠線を消してタグのみ配置） */
+    .ad-slot {
+      background: #e5e7eb;
+      border: 1px dashed #9ca3af;
+      color: #4b5563;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .sub-section-title {
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #374151;
+      margin: 16px 0 10px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      background: #f3f4f6;
+      color: #374151;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      background: var(--primary-light);
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    .helper-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    /* 結果表示エリア */
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .result-hero .main-val {
+      font-size: 2.05rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .result-hero .sub-val {
+      font-size: 0.92rem;
+      color: #374151;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 560px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box.highlight {
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+    .metric-box .m-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .metric-box .m-value {
+      font-size: 1.18rem;
+      font-weight: bold;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    .basis-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 0.82rem;
+      color: #334155;
+      line-height: 1.7;
+    }
+    .basis-box strong { color: var(--primary); }
+    /* SVG図解エリア */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    /* 解説＆アフィリエイトエリア */
+    .guide-section h3 {
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin: 16px 0 6px 0;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">建設施工計画・舗装工数量サポート</span>
+  <h1>アスファルト舗装・乳剤・合材数量計算機</h1>
+  <p>表層・基層の合材量(t)、乳剤(PK-3/PK-4)、ダンプ運搬台数、路盤砕石数量を即時算出</p>
+</header>
+
+<div class="container">
+
+  <!-- 【広告枠①】忍者アドマックス（スマホ/PC兼用バナー枠） -->
+  <div class="ad-slot">
+    【広告スペース①】ここに忍者アドマックスの広告タグ（320x50 または レスポンシブ）を貼り付け
+  </div>
+
+  <!-- 入力カード -->
+  <div class="card">
+    <h2 class="card-title">1. 舗装条件・面積の入力</h2>
+
+    <!-- 面積入力モード切替 -->
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="modeDimBtn" onclick="setAreaMode('dim')">延長 × 幅員から計算</button>
+      <button type="button" class="mode-btn" id="modeDirectBtn" onclick="setAreaMode('direct')">施工面積 m² を直接入力</button>
+    </div>
+
+    <div id="dimInputs" class="grid-2">
+      <div class="form-group">
+        <label for="paveLen">施工延長 L (m)</label>
+        <div class="input-row">
+          <input type="number" id="paveLen" value="50.0" min="0.5" step="1.0" oninput="calculate()">
+          <span style="font-weight:bold;">m</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="paveWidth">舗装幅員 W (m)</label>
+        <div class="input-row">
+          <input type="number" id="paveWidth" value="4.0" min="0.5" step="0.1" oninput="calculate()">
+          <span style="font-weight:bold;">m</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="directInputs" class="form-group" style="display:none;">
+      <label for="directArea">施工面積 A (m²)</label>
+      <div class="input-row" style="max-width: 260px;">
+        <input type="number" id="directArea" value="200.0" min="1" step="10" oninput="calculate()">
+        <span style="font-weight:bold;">m²</span>
+      </div>
+    </div>
+
+    <div class="sub-section-title">表層・基層（アスファルト合材）</div>
+    <div class="grid-2">
+      <div>
+        <div class="form-group">
+          <label for="mixType">合材種類プリセット（表層標準密度）</label>
+          <select id="mixType" onchange="applyMixPreset()">
+            <option value="dense13" selected>密粒度As (13) — 標準 2.35 t/m³</option>
+            <option value="dense20">密粒度As (20) — 標準 2.35 t/m³</option>
+            <option value="coarse20">粗粒度As (20) — 標準 2.35 t/m³</option>
+            <option value="porous">開粒度・排水性As — 標準 2.00 t/m³</option>
+            <option value="recycled">再生密粒度As — 標準 2.35 t/m³</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="surfaceThick">表層厚さ (cm)</label>
+          <div class="input-row">
+            <input type="number" id="surfaceThick" value="5" min="1" max="30" step="0.5" oninput="syncThickButtons(); calculate();">
+            <span style="font-weight:bold;">cm</span>
+          </div>
+          <div class="preset-btns" id="thickPresets">
+            <button type="button" class="preset-btn" data-t="4" onclick="setSurfaceThick(4)">4 cm</button>
+            <button type="button" class="preset-btn active" data-t="5" onclick="setSurfaceThick(5)">5 cm</button>
+            <button type="button" class="preset-btn" data-t="7" onclick="setSurfaceThick(7)">7 cm</button>
+            <button type="button" class="preset-btn" data-t="10" onclick="setSurfaceThick(10)">10 cm</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="form-group">
+          <div class="checkbox-row">
+            <input type="checkbox" id="useBinder" onchange="toggleBinder(); calculate();">
+            <label for="useBinder" style="margin:0; font-weight:normal; cursor:pointer;">
+              基層（中間層・粗粒度As等）あり
+            </label>
+          </div>
+          <div id="binderWrap" style="display:none;">
+            <label for="binderThick">基層厚さ (cm)</label>
+            <div class="input-row">
+              <input type="number" id="binderThick" value="5" min="0" max="30" step="0.5" oninput="calculate()">
+              <span style="font-weight:bold;">cm</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label for="mixDensity">合材密度 (t/m³)</label>
+            <input type="number" id="mixDensity" value="2.35" min="1.5" max="2.8" step="0.01" oninput="calculate()">
+          </div>
+          <div class="form-group">
+            <label for="lossRate">合材ロス率 (%)</label>
+            <input type="number" id="lossRate" value="3" min="0" max="30" step="0.5" oninput="calculate()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-section-title">乳剤（プライムコート・タックコート）＆ 路盤・運搬条件</div>
+    <div class="grid-2">
+      <div>
+        <div class="form-group">
+          <div class="checkbox-row">
+            <input type="checkbox" id="usePrime" checked onchange="togglePrime(); calculate();">
+            <label for="usePrime" style="margin:0; font-weight:normal; cursor:pointer;">
+              プライムコート（路盤上 PK-3）
+            </label>
+          </div>
+          <div class="input-row" id="primeWrap" style="max-width: 220px;">
+            <input type="number" id="primeRate" value="1.2" min="0.1" max="5.0" step="0.1" oninput="calculate()">
+            <span style="font-size:0.85rem; white-space:nowrap;">L/m²</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="checkbox-row">
+            <input type="checkbox" id="useTack" checked onchange="toggleTack(); calculate();">
+            <label for="useTack" style="margin:0; font-weight:normal; cursor:pointer;">
+              タックコート（層間 PK-4）
+            </label>
+          </div>
+          <div class="input-row" id="tackWrap" style="max-width: 220px;">
+            <input type="number" id="tackRate" value="0.4" min="0.1" max="3.0" step="0.1" oninput="calculate()">
+            <span style="font-size:0.85rem; white-space:nowrap;">L/m²</span>
+          </div>
+          <div class="helper-text" id="tackLayerHint">※基層ありの場合は「表層下＋基層上」の1層分（標準）または打継面に合わせて調整してください。</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="form-group">
+          <label for="truckClass">運搬ダンプ規格（合材運搬用）</label>
+          <select id="truckClass" onchange="applyTruckPreset()">
+            <option value="10t" selected>10tダンプ（実積載目安 9.0 t）</option>
+            <option value="4t">4tトラック（実積載目安 3.5 t）</option>
+            <option value="2t">2tダンプ（実積載目安 1.8 t）</option>
+          </select>
+          <div class="input-row" style="margin-top:8px; max-width: 220px;">
+            <span style="font-size:0.82rem; color:var(--muted); white-space:nowrap;">実積載:</span>
+            <input type="number" id="truckCapTon" value="9.0" min="0.5" max="20" step="0.1" oninput="calculate()">
+            <span style="font-size:0.85rem;">t/台</span>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="subbaseThick">路盤砕石（RC-40 / C-40等）厚さ（任意参考）</label>
+          <div class="input-row" style="max-width: 220px;">
+            <input type="number" id="subbaseThick" value="15" min="0" max="100" step="5" oninput="calculate()">
+            <span style="font-weight:bold;">cm</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 計算結果カード -->
+  <div class="card">
+    <h2 class="card-title">2. 計算結果・必要資材数量</h2>
+
+    <div class="result-hero">
+      <div class="sub">アスファルト合材 必要総重量（ロス率 <span id="resLossLabel">3</span>% 込 ／ 施工面積 <span id="resAreaLabel">200.0</span> m²）</div>
+      <div class="main-val" id="resTotalMixTon">24.21 t</div>
+      <div class="sub-val" id="resDumpTrips">運搬ダンプ必要延べ台数: <strong>3 台</strong>（10tダンプ・実積載 9.0t/台）</div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box highlight">
+        <div class="m-label">表層合材量 / 基層合材量</div>
+        <div class="m-value" id="resMixSplit">24.21 t / 0.00 t</div>
+        <div class="m-label" id="resMixSplitSub">表層 5cm ／ 基層 0cm（密度 2.35 t/m³）</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">プライムコート (PK-3) 必要量</div>
+        <div class="m-value" id="resPrimeQty">240.0 L</div>
+        <div class="m-label" id="resPrimeDrum">ドラム缶(200L): 約 1.2 本（手配2本）</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">タックコート (PK-4) 必要量</div>
+        <div class="m-value" id="resTackQty">80.0 L</div>
+        <div class="m-label" id="resTackDrum">ドラム缶(200L): 約 0.4 本（手配1本）</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">路盤砕石 (RC-40等) 必要体積</div>
+        <div class="m-value" id="resSubbaseVol">30.0 m³</div>
+        <div class="m-label" id="resSubbaseSub">仕上厚 15cm（締固め後体積目安）</div>
+      </div>
+    </div>
+
+    <!-- 計算根拠テキスト -->
+    <div class="basis-box" id="basisText">
+      <!-- JSで動的更新 -->
+    </div>
+
+    <!-- リアルタイムSVG舗装構造断面図 -->
+    <div class="diagram-box">
+      <svg id="pavementSvg" width="100%" height="260" viewBox="0 0 540 260" style="max-width:560px;">
+        <!-- JSで動的に描画 -->
+      </svg>
+    </div>
+
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>本ツールの計算結果は施工計画・数量検討用の概算参考値です。実際のアスファルト合材密度やロス率は配合設計（基準密度）・下地凹凸・温度・施工規模によって変動します。また、乳剤（PK-3・PK-4）の散布量は路面状態・仕様書基準を確認のうえ、現場責任者の判断にて最終数量を決定してください。
+    </div>
+  </div>
+
+  <!-- 【広告枠②】忍者アドマックス（計算結果直下の高クリック率枠） -->
+  <div class="ad-slot">
+    【広告スペース②】ここに忍者アドマックスの広告タグ（レクタングル 300x250 等）を貼り付け
+  </div>
+
+  <!-- 技術士による解説＆アフィリエイト導線 -->
+  <div class="card guide-section">
+    <h2 class="card-title">施工計画・舗装工のワンポイント解説</h2>
+
+    <h3>① 合材の締固め密度とロス率（余盛・端部ロス）の考え方</h3>
+    <p>
+      密粒度・粗粒度アスファルト合材の締固め後密度は一般に<strong>約 2.35 t/m³</strong>（開粒度・排水性舗装は約 2.00 t/m³）が目安です。小規模な補修や不整形なヤードでは、フィニッシャーのホッパー残留や端部すり付け、路盤の不陸により数量不足になりやすいため、<strong>3%〜5%程度</strong>のロス率を見込んで発注計画を立てます。
+    </p>
+
+    <h3>② プライムコート（PK-3）とタックコート（PK-4）の使い分け</h3>
+    <p>
+      <strong>プライムコート（PK-3）</strong>は、粒状路盤（RC-40やC-40）の表面に浸透させて防水性と上層とのなじみを高める乳剤で、散布量は一般に <strong>1.0〜1.2 L/m²</strong> です。一方、<strong>タックコート（PK-4）</strong>は、既存のアスファルト・コンクリート舗装面と新しい舗装層を強力に接着させるための乳剤で、散布量は <strong>0.3〜0.5 L/m²</strong>（標準 0.4 L/m²）が目安です。
+    </p>
+
+    <h3>③ 10tダンプ運搬時の保温・温度管理（出荷〜転圧温度）</h3>
+    <p>
+      アスファルト合材は温度が下がると急速に締固めにくくなり、ひび割れや早期剥離の原因になります。ダンプ荷台には必ず<strong>保温シート（キャンバスシート）</strong>を隙間なく掛け、プラントからの運搬時間と待機時間を管理してください。一般的な管理基準では、敷き均し温度 <strong>110℃以上</strong>、初期転圧開始温度 <strong>100℃以上</strong>（排水性・改質合材はさらに高温）を確保するよう配車間隔を組むことが重要です。
+    </p>
+
+    <!-- アフィリエイト誘導エリア -->
+    <div class="aff-box">
+      <h4>📚 舗装工・施工計画の関連書籍・現場アイテム</h4>
+      <p style="margin:0 0 8px 0; font-size:0.83rem;">
+        舗装構造の設計根拠や、合材温度・品質管理、資格試験対策に役立つ定番資料・機器です。
+      </p>
+      <!-- ※以下のhrefをAmazonアソシエイトや楽天、ASPのリンクに差し替えてください -->
+      <a href="#" class="aff-link" rel="nofollow noopener">舗装施工便覧（日本道路協会）</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">1級土木施工管理技士 定番テキスト</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">合材用温度計（中心温度計・放射温度計）</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営
+</footer>
+
+<script>
+  let areaMode = "dim"; // "dim" | "direct"
+
+  const MIX_DENSITIES = {
+    dense13:  2.35,
+    dense20:  2.35,
+    coarse20: 2.35,
+    porous:   2.00,
+    recycled: 2.35
+  };
+
+  const TRUCK_PRESETS = {
+    "10t": { cap: 9.0, label: "10tダンプ" },
+    "4t":  { cap: 3.5, label: "4tトラック" },
+    "2t":  { cap: 1.8, label: "2tダンプ" }
+  };
+
+  function setAreaMode(mode) {
+    areaMode = mode;
+    document.getElementById("modeDimBtn").classList.toggle("active", mode === "dim");
+    document.getElementById("modeDirectBtn").classList.toggle("active", mode === "direct");
+    document.getElementById("dimInputs").style.display = (mode === "dim") ? "grid" : "none";
+    document.getElementById("directInputs").style.display = (mode === "direct") ? "block" : "none";
+    calculate();
+  }
+
+  function applyMixPreset() {
+    const key = document.getElementById("mixType").value;
+    if (MIX_DENSITIES[key]) {
+      document.getElementById("mixDensity").value = MIX_DENSITIES[key].toFixed(2);
+    }
+    calculate();
+  }
+
+  function setSurfaceThick(cm) {
+    document.getElementById("surfaceThick").value = cm;
+    syncThickButtons();
+    calculate();
+  }
+
+  function syncThickButtons() {
+    const val = parseFloat(document.getElementById("surfaceThick").value);
+    document.querySelectorAll("#thickPresets .preset-btn").forEach(btn => {
+      btn.classList.toggle("active", parseFloat(btn.dataset.t) === val);
+    });
+  }
+
+  function toggleBinder() {
+    const checked = document.getElementById("useBinder").checked;
+    document.getElementById("binderWrap").style.display = checked ? "block" : "none";
+  }
+
+  function togglePrime() {
+    const checked = document.getElementById("usePrime").checked;
+    document.getElementById("primeWrap").style.display = checked ? "flex" : "none";
+  }
+
+  function toggleTack() {
+    const checked = document.getElementById("useTack").checked;
+    document.getElementById("tackWrap").style.display = checked ? "flex" : "none";
+  }
+
+  function applyTruckPreset() {
+    const key = document.getElementById("truckClass").value;
+    if (TRUCK_PRESETS[key]) {
+      document.getElementById("truckCapTon").value = TRUCK_PRESETS[key].cap.toFixed(1);
+    }
+    calculate();
+  }
+
+  function formatNum(num, digits = 1) {
+    return num.toLocaleString("ja-JP", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+
+  function calculate() {
+    // 施工面積
+    let area = 0;
+    if (areaMode === "dim") {
+      const len = Math.max(0, parseFloat(document.getElementById("paveLen").value) || 0);
+      const width = Math.max(0, parseFloat(document.getElementById("paveWidth").value) || 0);
+      area = len * width;
+    } else {
+      area = Math.max(0, parseFloat(document.getElementById("directArea").value) || 0);
+    }
+
+    // 合材条件
+    const surfaceCm = Math.max(0, parseFloat(document.getElementById("surfaceThick").value) || 0);
+    const useBinder = document.getElementById("useBinder").checked;
+    const binderCm = useBinder ? Math.max(0, parseFloat(document.getElementById("binderThick").value) || 0) : 0;
+    const density = Math.max(0.5, parseFloat(document.getElementById("mixDensity").value) || 2.35);
+    const lossPct = Math.max(0, parseFloat(document.getElementById("lossRate").value) || 0);
+    const lossMult = 1 + lossPct / 100;
+
+    const surfaceTon = area * (surfaceCm / 100) * density * lossMult;
+    const binderTon = area * (binderCm / 100) * density * lossMult;
+    const totalMixTon = surfaceTon + binderTon;
+
+    // 乳剤条件
+    const usePrime = document.getElementById("usePrime").checked;
+    const primeRate = usePrime ? Math.max(0, parseFloat(document.getElementById("primeRate").value) || 0) : 0;
+    const primeL = area * primeRate;
+    const primeDrums = primeL / 200;
+
+    const useTack = document.getElementById("useTack").checked;
+    const tackRate = useTack ? Math.max(0, parseFloat(document.getElementById("tackRate").value) || 0) : 0;
+    const tackL = area * tackRate;
+    const tackDrums = tackL / 200;
+
+    // 運搬ダンプ台数
+    const truckKey = document.getElementById("truckClass").value;
+    const truckLabel = TRUCK_PRESETS[truckKey] ? TRUCK_PRESETS[truckKey].label : truckKey;
+    const truckCap = Math.max(0.1, parseFloat(document.getElementById("truckCapTon").value) || 9.0);
+    const dumpTrips = totalMixTon > 0 ? Math.ceil(totalMixTon / truckCap) : 0;
+
+    // 路盤砕石体積
+    const subbaseCm = Math.max(0, parseFloat(document.getElementById("subbaseThick").value) || 0);
+    const subbaseVol = area * (subbaseCm / 100);
+
+    // UI更新
+    document.getElementById("resLossLabel").textContent = lossPct;
+    document.getElementById("resAreaLabel").textContent = formatNum(area, 1);
+    document.getElementById("resTotalMixTon").textContent = `${formatNum(totalMixTon, 2)} t`;
+    document.getElementById("resDumpTrips").innerHTML =
+      `運搬ダンプ必要延べ台数: <strong>${dumpTrips} 台</strong>（${truckLabel}・実積載 ${truckCap.toFixed(1)}t/台）`;
+
+    document.getElementById("resMixSplit").textContent = `${formatNum(surfaceTon, 2)} t / ${formatNum(binderTon, 2)} t`;
+    document.getElementById("resMixSplitSub").textContent =
+      `表層 ${surfaceCm}cm ／ 基層 ${binderCm}cm（密度 ${density.toFixed(2)} t/m³）`;
+
+    document.getElementById("resPrimeQty").textContent = usePrime ? `${formatNum(primeL, 1)} L` : "使用なし";
+    document.getElementById("resPrimeDrum").textContent = usePrime
+      ? `ドラム缶(200L): 約 ${primeDrums.toFixed(1)} 本（手配${Math.ceil(primeDrums)}本）`
+      : "プライムコート未適用";
+
+    document.getElementById("resTackQty").textContent = useTack ? `${formatNum(tackL, 1)} L` : "使用なし";
+    document.getElementById("resTackDrum").textContent = useTack
+      ? `ドラム缶(200L): 約 ${tackDrums.toFixed(1)} 本（手配${Math.ceil(tackDrums)}本）`
+      : "タックコート未適用";
+
+    document.getElementById("resSubbaseVol").textContent = `${formatNum(subbaseVol, 1)} m³`;
+    document.getElementById("resSubbaseSub").textContent = subbaseCm > 0
+      ? `仕上厚 ${subbaseCm}cm（締固め後体積目安）`
+      : "路盤厚さ未入力（0cm）";
+
+    // 概算根拠テキスト
+    document.getElementById("basisText").innerHTML = `
+      <strong>【計算根拠（概算式）】</strong><br>
+      ・表層合材量：${formatNum(area, 1)} m² × ${(surfaceCm / 100).toFixed(3)} m × ${density.toFixed(2)} t/m³ × ${lossMult.toFixed(3)} ＝ <strong>${formatNum(surfaceTon, 2)} t</strong><br>
+      ${useBinder && binderCm > 0
+        ? `・基層合材量：${formatNum(area, 1)} m² × ${(binderCm / 100).toFixed(3)} m × ${density.toFixed(2)} t/m³ × ${lossMult.toFixed(3)} ＝ <strong>${formatNum(binderTon, 2)} t</strong><br>`
+        : ""}
+      ・乳剤量：プライム(${usePrime ? primeRate.toFixed(1) : "0.0"} L/m²) ＝ ${formatNum(primeL, 1)} L ／ タック(${useTack ? tackRate.toFixed(1) : "0.0"} L/m²) ＝ ${formatNum(tackL, 1)} L
+    `;
+
+    drawPavementSvg(surfaceCm, binderCm, subbaseCm, surfaceTon, binderTon, subbaseVol, usePrime, useTack);
+  }
+
+  function drawPavementSvg(surfaceCm, binderCm, subbaseCm, surfaceTon, binderTon, subbaseVol, usePrime, useTack) {
+    const svg = document.getElementById("pavementSvg");
+    const svgW = 540;
+    const x0 = 110;
+    const layerW = 300;
+    let currY = 38;
+
+    const totalCm = surfaceCm + binderCm + subbaseCm;
+
+    // 視覚バランスを考慮した各層の描画高さ(px)
+    const sH = surfaceCm > 0 ? Math.min(48, Math.max(26, 20 + surfaceCm * 2.5)) : 0;
+    const bH = binderCm > 0 ? Math.min(48, Math.max(24, 18 + binderCm * 2.2)) : 0;
+    const sbH = subbaseCm > 0 ? Math.min(68, Math.max(32, 22 + subbaseCm * 1.8)) : 0;
+    const subgradeH = 38;
+
+    let html = `
+      <text x="${svgW / 2}" y="20" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">
+        舗装構造断面イメージ（合計厚 ${totalCm.toFixed(1)} cm）
+      </text>
+    `;
+
+    // 表層
+    if (sH > 0) {
+      html += `
+        <rect x="${x0}" y="${currY}" width="${layerW}" height="${sH}" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="${x0 + layerW / 2}" y="${currY + sH / 2 + 4}" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">
+          表層 ${surfaceCm}cm（${formatNum(surfaceTon, 2)} t）
+        </text>
+        <text x="${x0 - 10}" y="${currY + sH / 2 + 4}" text-anchor="end" font-size="10" font-weight="bold" fill="#334155">${surfaceCm} cm</text>
+      `;
+      currY += sH;
+    }
+
+    // タックコートライン
+    if (useTack && (sH > 0)) {
+      html += `
+        <line x1="${x0}" y1="${currY}" x2="${x0 + layerW}" y2="${currY}" stroke="#d97706" stroke-width="3.5" stroke-dasharray="6,3"/>
+        <text x="${x0 + layerW + 10}" y="${currY + 4}" font-size="9.5" font-weight="bold" fill="#b45309">← タックコート (PK-4)</text>
+      `;
+    }
+
+    // 基層
+    if (bH > 0) {
+      html += `
+        <rect x="${x0}" y="${currY}" width="${layerW}" height="${bH}" fill="#64748b" stroke="#334155" stroke-width="1.2"/>
+        <text x="${x0 + layerW / 2}" y="${currY + bH / 2 + 4}" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">
+          基層 ${binderCm}cm（${formatNum(binderTon, 2)} t）
+        </text>
+        <text x="${x0 - 10}" y="${currY + bH / 2 + 4}" text-anchor="end" font-size="10" font-weight="bold" fill="#475569">${binderCm} cm</text>
+      `;
+      currY += bH;
+    }
+
+    // プライムコートライン
+    if (usePrime && sbH > 0) {
+      html += `
+        <line x1="${x0}" y1="${currY}" x2="${x0 + layerW}" y2="${currY}" stroke="#2563eb" stroke-width="3.5" stroke-dasharray="4,2"/>
+        <text x="${x0 + layerW + 10}" y="${currY + 4}" font-size="9.5" font-weight="bold" fill="#1d4ed8">← プライムコート (PK-3)</text>
+      `;
+    }
+
+    // 路盤（RC-40等）
+    if (sbH > 0) {
+      html += `
+        <rect x="${x0}" y="${currY}" width="${layerW}" height="${sbH}" fill="#d1d5db" stroke="#6b7280" stroke-width="1.2"/>
+        <text x="${x0 + layerW / 2}" y="${currY + sbH / 2 + 4}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1f2937">
+          路盤砕石 ${subbaseCm}cm（${formatNum(subbaseVol, 1)} m³）
+        </text>
+        <text x="${x0 - 10}" y="${currY + sbH / 2 + 4}" text-anchor="end" font-size="10" font-weight="bold" fill="#4b5563">${subbaseCm} cm</text>
+      `;
+      currY += sbH;
+    }
+
+    // 路床
+    html += `
+      <rect x="${x0}" y="${currY}" width="${layerW}" height="${subgradeH}" fill="#e5d5c5" stroke="#a8a29e" stroke-width="1.2"/>
+      <text x="${x0 + layerW / 2}" y="${currY + subgradeH / 2 + 4}" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#57534e">路床（原地盤）</text>
+    `;
+
+    // 左側：全体厚寸法線
+    const totalEndY = currY;
+    html += `
+      <line x1="48" y1="38" x2="48" y2="${totalEndY}" stroke="#dc2626" stroke-width="1.5"/>
+      <line x1="42" y1="38" x2="54" y2="38" stroke="#dc2626" stroke-width="1.5"/>
+      <line x1="42" y1="${totalEndY}" x2="54" y2="${totalEndY}" stroke="#dc2626" stroke-width="1.5"/>
+      <text x="40" y="${(38 + totalEndY) / 2 - 4}" text-anchor="end" font-size="9.5" font-weight="bold" fill="#dc2626">合計</text>
+      <text x="40" y="${(38 + totalEndY) / 2 + 9}" text-anchor="end" font-size="10" font-weight="bold" fill="#dc2626">${totalCm}cm</text>
+    `;
+
+    svg.innerHTML = html;
+  }
+
+  // 初期計算実行
+  calculate();
+</script>
+</body>
+</html>

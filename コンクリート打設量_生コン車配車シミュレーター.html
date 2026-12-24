@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>コンクリート打設量＆生コン車配車シミュレーター｜建設施工計画・品質管理ツール</title>
+  <meta name="description" content="コンクリート打設数量（割増率込み）、0.25m³単位の推奨発注量、生コン車（アジテータ車）の必要台数・配車間隔・コールドジョイント許容時間をリアルタイムSVGタイムライン付きで自動計算する無料Webツールです。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 4px 0;
+    }
+    header p {
+      font-size: 0.8rem;
+      margin: 0;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* 広告プレースホルダー（本番時は背景や枠線を消してタグのみ配置） */
+    .ad-slot {
+      background: #e5e7eb;
+      border: 1px dashed #9ca3af;
+      color: #4b5563;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+    }
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      background: #f3f4f6;
+      color: #374151;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .helper-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    /* 結果表示エリア */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .result-hero .main-val {
+      font-size: 2.05rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .result-hero .sub-val {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 520px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box.highlight {
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+    .metric-box .m-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .metric-box .m-value {
+      font-size: 1.18rem;
+      font-weight: bold;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    /* SVGタイムラインエリア */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .diagram-legend {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.76rem;
+      color: #475569;
+      margin-top: 6px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    /* 解説＆アフィリエイトエリア */
+    .guide-section h3 {
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin: 16px 0 6px 0;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">建設施工計画・品質管理サポート</span>
+  <h1>コンクリート打設量＆生コン車配車シミュレーター</h1>
+  <p>打設数量・割増率・アジテータ車台数・配車間隔とコールドジョイント許容時間を即時試算</p>
+</header>
+
+<div class="container">
+
+  <!-- 【広告枠①】忍者アドマックス（スマホ/PC兼用バナー枠） -->
+  <div class="ad-slot">
+    【広告スペース①】ここに忍者アドマックスの広告タグ（320x50 または レスポンシブ）を貼り付け
+  </div>
+
+  <!-- 入力カード -->
+  <div class="card">
+    <h2 class="card-title">1. 打設数量・配車条件の入力</h2>
+
+    <!-- 入力モード切替 -->
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="modeDimBtn" onclick="setMode('dim')">部材寸法から計算</button>
+      <button type="button" class="mode-btn" id="modeDirectBtn" onclick="setMode('direct')">総体積を直接入力</button>
+    </div>
+
+    <!-- 部材寸法モード -->
+    <div id="dimInputs" class="grid-4" style="margin-bottom: 14px;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="dimL">長さ L (m)</label>
+        <input type="number" id="dimL" value="10.0" min="0" step="0.1" oninput="calculate()">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="dimW">幅 W (m)</label>
+        <input type="number" id="dimW" value="5.0" min="0" step="0.1" oninput="calculate()">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="dimH">厚さ・高さ H (m)</label>
+        <input type="number" id="dimH" value="0.5" min="0" step="0.05" oninput="calculate()">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="dimQty">箇所数</label>
+        <input type="number" id="dimQty" value="1" min="1" step="1" oninput="calculate()">
+      </div>
+    </div>
+
+    <!-- 直接入力モード -->
+    <div id="directInputs" class="form-group" style="display:none;">
+      <label for="directVol">設計コンクリート体積 (m³)</label>
+      <div class="input-row" style="max-width: 260px;">
+        <input type="number" id="directVol" value="25.0" min="0" step="0.5" oninput="calculate()">
+        <span style="font-weight:bold;">m³</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- 左列：割増率・外気温 -->
+      <div>
+        <div class="form-group">
+          <label for="lossRate">割増率（ロス率 %）</label>
+          <div class="input-row" style="max-width: 200px;">
+            <input type="number" id="lossRate" value="3" min="0" max="50" step="0.5" oninput="syncLossButtons(); calculate();">
+            <span style="font-weight:bold;">%</span>
+          </div>
+          <div class="preset-btns" id="lossPresets">
+            <button type="button" class="preset-btn active" data-loss="3" onclick="setLoss(3)">鉄筋構造物 3%</button>
+            <button type="button" class="preset-btn" data-loss="2" onclick="setLoss(2)">無筋・土間 2%</button>
+            <button type="button" class="preset-btn" data-loss="5" onclick="setLoss(5)">直接掘削基礎 5%</button>
+            <button type="button" class="preset-btn" data-loss="10" onclick="setLoss(10)">場所打ち杭 10%</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="tempCond">外気温条件（コールドジョイント判定用）</label>
+          <select id="tempCond" onchange="calculate()">
+            <option value="normal" selected>25℃以下（許容打ち重ね時間：2.5時間＝150分）</option>
+            <option value="hot">25℃超（許容打ち重ね時間：2.0時間＝120分）</option>
+          </select>
+          <div class="helper-text">※コンクリート標準示方書等における一般的な打ち重ね時間間隔の目安です。</div>
+        </div>
+      </div>
+
+      <!-- 右列：生コン車規格・ポンプ打設能力 -->
+      <div>
+        <div class="form-group">
+          <label for="mixerCap">アジテータ車（生コン車）規格</label>
+          <select id="mixerCap" onchange="syncMixerButtons(); calculate();">
+            <option value="4.5">大型 4.5 m³（10t車・最大積載）</option>
+            <option value="4.25" selected>大型 4.25 m³（10t車・標準）</option>
+            <option value="4.0">大型 4.0 m³（10t車）</option>
+            <option value="3.25">中型 3.25 m³（8t車）</option>
+            <option value="3.0">中型 3.0 m³（8t車）</option>
+            <option value="2.0">小型 2.0 m³（4t車）</option>
+            <option value="1.75">小型 1.75 m³（3t車）</option>
+          </select>
+          <div class="preset-btns" id="mixerPresets">
+            <button type="button" class="preset-btn" data-cap="4.5" onclick="setMixer(4.5)">4.5m³</button>
+            <button type="button" class="preset-btn active" data-cap="4.25" onclick="setMixer(4.25)">4.25m³</button>
+            <button type="button" class="preset-btn" data-cap="4.0" onclick="setMixer(4.0)">4.0m³</button>
+            <button type="button" class="preset-btn" data-cap="3.25" onclick="setMixer(3.25)">3.25m³</button>
+            <button type="button" class="preset-btn" data-cap="3.0" onclick="setMixer(3.0)">3.0m³</button>
+            <button type="button" class="preset-btn" data-cap="2.0" onclick="setMixer(2.0)">2.0m³</button>
+            <button type="button" class="preset-btn" data-cap="1.75" onclick="setMixer(1.75)">1.75m³</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="pourRate">目標打設能力（ポンプ車目安）</label>
+          <div class="input-row">
+            <input type="number" id="pourRate" value="25" min="1" max="150" step="1" oninput="syncRateButtons(); calculate();">
+            <span style="font-weight:bold; white-space:nowrap;">m³/h</span>
+          </div>
+          <div class="preset-btns" id="ratePresets">
+            <button type="button" class="preset-btn" data-rate="15" onclick="setRate(15)">15</button>
+            <button type="button" class="preset-btn" data-rate="20" onclick="setRate(20)">20</button>
+            <button type="button" class="preset-btn active" data-rate="25" onclick="setRate(25)">25</button>
+            <button type="button" class="preset-btn" data-rate="30" onclick="setRate(30)">30</button>
+            <button type="button" class="preset-btn" data-rate="40" onclick="setRate(40)">40</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 計算結果カード -->
+  <div class="card">
+    <h2 class="card-title">2. 計算結果・生コン車配車シミュレーション</h2>
+
+    <div id="cjAlert" class="alert-box alert-ok">
+      ✅ 総打設時間はコールドジョイント許容時間（150分）以内に収まる計画です。
+    </div>
+
+    <div class="result-hero">
+      <div class="sub">推奨発注量（0.25 m³単位切り上げ） ／ 生コン車必要台数</div>
+      <div class="main-val" id="resOrderHero">26.00 m³ ／ 7 台</div>
+      <div class="sub-val" id="resLastTruck">
+        標準積載: 4.25 m³/台 × 6台 ＋ 最終車（端数）: 0.50 m³
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <div class="m-label">設計体積 / 割増後必要量</div>
+        <div class="m-value" id="resVolumes">25.00 / 25.75 m³</div>
+        <div class="m-label" id="resLossText">割増率: +3.0%</div>
+      </div>
+      <div class="metric-box highlight">
+        <div class="m-label">配車間隔 / 1時間あたり台数</div>
+        <div class="m-value" id="resInterval">10.2 分/台</div>
+        <div class="m-label" id="resTrucksPerHr">約 5.9 台/h</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">総打設所要時間</div>
+        <div class="m-value" id="resTotalTime">1時間 02分</div>
+        <div class="m-label" id="resTotalMins">(約 62 分)</div>
+      </div>
+    </div>
+
+    <!-- リアルタイムSVGタイムライン図解 -->
+    <div class="diagram-box">
+      <svg id="concreteSvg" width="100%" height="205" viewBox="0 0 540 205" style="max-width:560px; min-width:340px;">
+        <!-- JSで動的に描画 -->
+      </svg>
+      <div class="diagram-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#1e3a8a;"></span>通常車両の打設時間枠</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#d97706;"></span>最終車（端数）の打設枠</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:transparent; border-top:2px dashed #dc2626; height:2px;"></span>コールドジョイント許容時間</span>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>本ツールの計算結果は施工計画・品質管理検討用の概算参考値です。実際の打設数量は型枠のはらみ・地山の余掘・ポンプ配管内の残留コンクリート（残コン）等を考慮してください。また、工場からの運搬時間・交通渋滞・受入検査時間・現場での荷卸し状況を踏まえ、必ず最新の示方書およびJIS規格に基づき利用者の責任で最終判断を行ってください。
+    </div>
+  </div>
+
+  <!-- 【広告枠②】忍者アドマックス（計算結果直下の高クリック率枠） -->
+  <div class="ad-slot">
+    【広告スペース②】ここに忍者アドマックスの広告タグ（レクタングル 300x250 等）を貼り付け
+  </div>
+
+  <!-- 技術士による解説＆アフィリエイト導線 -->
+  <div class="card guide-section">
+    <h2 class="card-title">施工計画・品質管理のワンポイント解説</h2>
+
+    <h3>① 割増率（ロス率）の現場での設定目安と発注のコツ</h3>
+    <p>
+      設計図書の体積にそのまま発注すると、ポンプのホッパー・配管内への残留（約0.3〜0.5m³）や型枠のわずかな変形・掘削底面の凹凸によって<strong>生コンが足りなくなる（打ち止めになる）</strong>リスクがあります。一般的には鉄筋構造物で<strong>3%</strong>、無筋・土間で<strong>2%</strong>、直接掘削基礎で<strong>5%</strong>、場所打ち杭で<strong>10%程度</strong>の割増率を見込みます。なお、生コン工場への発注は<strong>0.25m³単位</strong>で行うのが慣例で、最終車は打設状況を見ながら「止め（調整）」の連絡を入れて過不足を防ぎます。
+    </p>
+
+    <h3>② コールドジョイント防止のための許容打ち重ね時間</h3>
+    <p>
+      先に打ち込んだコンクリートが硬化し始めた上に新しいコンクリートを打ち重ねると、一体化せず継ぎ目（コールドジョイント）が発生し、構造物の強度低下や漏水の原因になります。許容打ち重ね時間間隔の目安は、外気温が<strong>25℃を超える場合で2.0時間（120分）以内</strong>、<strong>25℃以下の場合で2.5時間（150分）以内</strong>です。層厚や打設面積が大きい場合は、ポンプ車台数の増強や打設ブロックの分割を検討してください。
+    </p>
+
+    <h3>③ 練り混ぜ〜荷卸しまでの時間制限（JIS A 5308）と配車間隔</h3>
+    <p>
+      JIS A 5308（レディーミクストコンクリート）では、練り混ぜを開始してから荷卸しを終了するまでの時間限度を、外気温<strong>25℃以下で90分以内</strong>、<strong>25℃超で60分以内</strong>と定めています。プラントからの片道運搬時間が長い現場では、現場に到着してから荷待ちが長引くと時間オーバー（品質劣化・スランプロス）に直結します。配車間隔はポンプの打設能力に合わせつつ、現場待機台数が<strong>1〜2台程度</strong>に収まるよう工場と密に連携することが重要です。
+    </p>
+
+    <!-- アフィリエイト誘導エリア -->
+    <div class="aff-box">
+      <h4>📚 コンクリート工・品質管理の関連書籍・現場アイテム</h4>
+      <p style="margin:0 0 8px 0; font-size:0.83rem;">
+        施工計画書の作成根拠や、打設時の温度・品質管理、資格試験対策に役立つ定番資料です。
+      </p>
+      <!-- ※以下のhrefをAmazonアソシエイトや楽天、ASPのリンクに差し替えてください -->
+      <a href="#" class="aff-link" rel="nofollow noopener">コンクリート標準示方書（土木学会）</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">1級土木施工管理技士 定番テキスト</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">非接触放射温度計・スランプ管理用品</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営
+</footer>
+
+<script>
+  let currentMode = "dim";
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById("modeDimBtn").classList.toggle("active", mode === "dim");
+    document.getElementById("modeDirectBtn").classList.toggle("active", mode === "direct");
+    document.getElementById("dimInputs").style.display = (mode === "dim") ? "grid" : "none";
+    document.getElementById("directInputs").style.display = (mode === "direct") ? "block" : "none";
+    calculate();
+  }
+
+  function setLoss(val) {
+    document.getElementById("lossRate").value = val;
+    syncLossButtons();
+    calculate();
+  }
+
+  function syncLossButtons() {
+    const val = parseFloat(document.getElementById("lossRate").value);
+    document.querySelectorAll("#lossPresets .preset-btn").forEach(btn => {
+      btn.classList.toggle("active", parseFloat(btn.dataset.loss) === val);
+    });
+  }
+
+  function setMixer(val) {
+    document.getElementById("mixerCap").value = val;
+    syncMixerButtons();
+    calculate();
+  }
+
+  function syncMixerButtons() {
+    const val = parseFloat(document.getElementById("mixerCap").value);
+    document.querySelectorAll("#mixerPresets .preset-btn").forEach(btn => {
+      btn.classList.toggle("active", parseFloat(btn.dataset.cap) === val);
+    });
+  }
+
+  function setRate(val) {
+    document.getElementById("pourRate").value = val;
+    syncRateButtons();
+    calculate();
+  }
+
+  function syncRateButtons() {
+    const val = parseFloat(document.getElementById("pourRate").value);
+    document.querySelectorAll("#ratePresets .preset-btn").forEach(btn => {
+      btn.classList.toggle("active", parseFloat(btn.dataset.rate) === val);
+    });
+  }
+
+  function calculate() {
+    // 設計体積の取得
+    let designVol = 0;
+    if (currentMode === "dim") {
+      const l = Math.max(0, parseFloat(document.getElementById("dimL").value) || 0);
+      const w = Math.max(0, parseFloat(document.getElementById("dimW").value) || 0);
+      const h = Math.max(0, parseFloat(document.getElementById("dimH").value) || 0);
+      const qty = Math.max(1, parseInt(document.getElementById("dimQty").value, 10) || 1);
+      designVol = l * w * h * qty;
+    } else {
+      designVol = Math.max(0, parseFloat(document.getElementById("directVol").value) || 0);
+    }
+
+    const lossPct = Math.max(0, parseFloat(document.getElementById("lossRate").value) || 0);
+    const reqVol = designVol * (1 + lossPct / 100);
+
+    // 0.25m³単位切り上げ推奨発注量
+    const orderVol = Math.ceil(reqVol / 0.25) * 0.25;
+
+    // アジテータ車台数計算
+    const mixerCap = Math.max(0.25, parseFloat(document.getElementById("mixerCap").value) || 4.25);
+    const totalTrucks = orderVol > 0 ? Math.ceil(orderVol / mixerCap) : 0;
+    const fullTrucks = totalTrucks > 0 ? Math.floor(orderVol / mixerCap) : 0;
+    let lastTruckVol = orderVol - fullTrucks * mixerCap;
+    if (Math.abs(lastTruckVol) < 0.001) {
+      lastTruckVol = totalTrucks > 0 ? mixerCap : 0;
+    }
+
+    // 打設能力・配車間隔・総打設時間
+    const pourRate = Math.max(0.5, parseFloat(document.getElementById("pourRate").value) || 25);
+    const intervalMin = (mixerCap / pourRate) * 60;
+    const trucksPerHr = pourRate / mixerCap;
+    const totalMinutes = (orderVol / pourRate) * 60;
+
+    // 時間フォーマット
+    const hrs = Math.floor(totalMinutes / 60);
+    const mins = Math.round(totalMinutes % 60);
+    const timeStr = hrs > 0 ? `${hrs}時間 ${String(mins).padStart(2, "0")}分` : `${mins}分`;
+
+    // コールドジョイント許容時間
+    const tempCond = document.getElementById("tempCond").value;
+    const limitMin = (tempCond === "hot") ? 120 : 150;
+    const tempLabel = (tempCond === "hot") ? "25℃超" : "25℃以下";
+
+    // UI更新
+    document.getElementById("resOrderHero").textContent = `${orderVol.toFixed(2)} m³ ／ ${totalTrucks} 台`;
+    if (totalTrucks === 0) {
+      document.getElementById("resLastTruck").textContent = "数量を入力してください。";
+    } else if (lastTruckVol < mixerCap - 0.001) {
+      document.getElementById("resLastTruck").textContent =
+        `標準積載: ${mixerCap.toFixed(2)} m³/台 × ${fullTrucks}台 ＋ 最終車（端数）: ${lastTruckVol.toFixed(2)} m³`;
+    } else {
+      document.getElementById("resLastTruck").textContent =
+        `標準積載: ${mixerCap.toFixed(2)} m³/台 × ${totalTrucks}台（端数なし）`;
+    }
+
+    document.getElementById("resVolumes").textContent = `${designVol.toFixed(2)} / ${reqVol.toFixed(2)} m³`;
+    document.getElementById("resLossText").textContent = `割増率: +${lossPct.toFixed(1)}%`;
+    document.getElementById("resInterval").textContent = `${intervalMin.toFixed(1)} 分/台`;
+    document.getElementById("resTrucksPerHr").textContent = `約 ${trucksPerHr.toFixed(1)} 台/h`;
+    document.getElementById("resTotalTime").textContent = timeStr;
+    document.getElementById("resTotalMins").textContent = `(約 ${Math.round(totalMinutes)} 分)`;
+
+    // コールドジョイント判定アラート
+    const alertEl = document.getElementById("cjAlert");
+    if (totalMinutes <= limitMin * 0.85) {
+      alertEl.className = "alert-box alert-ok";
+      alertEl.textContent = `✅ 良好（${tempLabel}）：総打設時間 ${Math.round(totalMinutes)}分 は許容打ち重ね時間（${limitMin}分）以内に余裕をもって収まります。`;
+    } else if (totalMinutes <= limitMin) {
+      alertEl.className = "alert-box alert-warn";
+      alertEl.textContent = `⚠️ 注意（${tempLabel}）：総打設時間 ${Math.round(totalMinutes)}分 が許容打ち重ね時間（${limitMin}分）に近づいています。層ごとの打ち重ね間隔を厳密に管理してください。`;
+    } else {
+      alertEl.className = "alert-box alert-danger";
+      alertEl.textContent = `🚨 警告（${tempLabel}）：総打設時間 ${Math.round(totalMinutes)}分 が許容打ち重ね時間（${limitMin}分）を超過しています。ポンプ車増強・層分割打設・打ち止め位置の設定を検討してください。`;
+    }
+
+    drawTimelineSvg(totalTrucks, mixerCap, lastTruckVol, intervalMin, totalMinutes, limitMin);
+  }
+
+  function drawTimelineSvg(totalTrucks, mixerCap, lastTruckVol, intervalMin, totalMinutes, limitMin) {
+    const svg = document.getElementById("concreteSvg");
+    const svgW = 540;
+    const padL = 52;
+    const padR = 24;
+    const chartW = svgW - padL - padR;
+
+    const maxAxisMin = Math.max(limitMin * 1.15, totalMinutes * 1.08, 60);
+    const toX = (m) => padL + (m / maxAxisMin) * chartW;
+
+    let html = `
+      <text x="${svgW / 2}" y="18" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">
+        生コン車到着・打設タイムライン（時間軸：分）
+      </text>
+      <!-- 背景グリッド -->
+      <line x1="${padL}" y1="30" x2="${padL}" y2="165" stroke="#94a3b8" stroke-width="1.2"/>
+      <line x1="${padL}" y1="165" x2="${svgW - padR}" y2="165" stroke="#94a3b8" stroke-width="1.2"/>
+    `;
+
+    // 目盛り（30分刻みまたは60分刻み）
+    const step = maxAxisMin > 240 ? 60 : 30;
+    for (let t = 0; t <= maxAxisMin; t += step) {
+      const x = toX(t);
+      html += `
+        <line x1="${x}" y1="30" x2="${x}" y2="165" stroke="#e2e8f0" stroke-width="1"/>
+        <text x="${x}" y="180" text-anchor="middle" font-size="9.5" fill="#64748b">${t}分</text>
+      `;
+    }
+
+    // 最大10台分を描画（10台超は先頭9台＋省略＋最終車）
+    const maxDisplay = 10;
+    const items = [];
+    if (totalTrucks <= maxDisplay) {
+      for (let i = 1; i <= totalTrucks; i++) {
+        const isLast = (i === totalTrucks);
+        const vol = isLast ? lastTruckVol : mixerCap;
+        const start = (i - 1) * intervalMin;
+        const dur = (vol / mixerCap) * intervalMin;
+        items.push({ label: `${i}台目`, start, dur, vol, isLast });
+      }
+    } else {
+      for (let i = 1; i <= 8; i++) {
+        const start = (i - 1) * intervalMin;
+        items.push({ label: `${i}台目`, start, dur: intervalMin, vol: mixerCap, isLast: false });
+      }
+      items.push({ ellipsis: true, text: `…（中略：${totalTrucks - 9}台）…` });
+      const lastStart = totalMinutes - (lastTruckVol / mixerCap) * intervalMin;
+      const lastDur = (lastTruckVol / mixerCap) * intervalMin;
+      items.push({ label: `${totalTrucks}台目`, start: Math.max(0, lastStart), dur: lastDur, vol: lastTruckVol, isLast: true });
+    }
+
+    const rowCount = Math.max(items.length, 1);
+    const barAreaH = 128;
+    const rowH = Math.min(18, barAreaH / rowCount);
+    const barH = Math.max(7, rowH - 3);
+
+    items.forEach((item, idx) => {
+      const y = 34 + idx * rowH;
+      if (item.ellipsis) {
+        html += `<text x="${padL + chartW / 2}" y="${y + barH - 1}" text-anchor="middle" font-size="9.5" fill="#64748b">${item.text}</text>`;
+      } else {
+        const x1 = toX(item.start);
+        const w = Math.max(4, toX(item.start + item.dur) - x1);
+        const color = (item.isLast && item.vol < mixerCap - 0.001) ? "#d97706" : "#1e3a8a";
+        html += `
+          <text x="${padL - 6}" y="${y + barH - 1}" text-anchor="end" font-size="9" fill="#334155">${item.label}</text>
+          <rect x="${x1}" y="${y}" width="${w}" height="${barH}" rx="2" fill="${color}" opacity="0.9"/>
+        `;
+      }
+    });
+
+    // コールドジョイント許容時間ライン
+    const limitX = toX(limitMin);
+    html += `
+      <line x1="${limitX}" y1="28" x2="${limitX}" y2="168" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,4"/>
+      <text x="${limitX}" y="196" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#dc2626">
+        許容上限 ${limitMin}分
+      </text>
+    `;
+
+    svg.innerHTML = html;
+  }
+
+  // 初期計算実行
+  calculate();
+</script>
+</body>
+</html>

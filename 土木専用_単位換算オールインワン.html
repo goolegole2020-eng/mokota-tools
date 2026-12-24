@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>土木専用・単位換算オールインワン｜建設施工計画・現場計算ツール</title>
+  <meta name="description" content="土木・建設施工管理に特化した双方向リアルタイム単位換算ツール。kNとtf、MPaとkgf/cm²、法面勾配(1:n)・%・角度、面積(m²・坪・反・町)、尺貫法(寸・尺・間)、流量(m³/min・L/s)を1画面で即座に相互変換できます。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --success: #059669;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 4px 0;
+    }
+    header p {
+      font-size: 0.8rem;
+      margin: 0;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* 広告プレースホルダー（本番時は背景や枠線を消してタグのみ配置） */
+    .ad-slot {
+      background: #e5e7eb;
+      border: 1px dashed #9ca3af;
+      color: #4b5563;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 14px 0;
+    }
+    /* カテゴリタブ */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      flex: 1 1 auto;
+      min-width: 110px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      background: #f3f4f6;
+      color: #374151;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+    .tab-btn:hover { background: #e5e7eb; }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 4px rgba(30,58,138,0.2);
+    }
+    /* 操作バー */
+    .action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .action-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-sm {
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      color: #374151;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-sm:hover { background: #e5e7eb; }
+    .btn-sm.primary {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+    .btn-sm.primary:hover { background: #dbeafe; }
+
+    /* 換算入力グリッド */
+    .conv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .conv-grid { grid-template-columns: 1fr; }
+    }
+    .conv-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      transition: border-color 0.15s;
+    }
+    .conv-item.focused {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .conv-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: #374151;
+      margin-bottom: 5px;
+    }
+    .conv-sub {
+      font-size: 0.72rem;
+      font-weight: normal;
+      color: var(--muted);
+    }
+    .input-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .input-wrap input[type="number"] {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .input-wrap input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .unit-tag {
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: var(--primary);
+      min-width: 48px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .copy-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: #4b5563;
+      padding: 8px 9px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover { background: #f3f4f6; }
+    .copy-btn.copied {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+    .section-divider {
+      grid-column: 1 / -1;
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 4px;
+      margin-top: 6px;
+    }
+
+    /* 勾配プリセット */
+    .preset-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* 勾配SVG図解エリア */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-top: 14px;
+    }
+
+    /* クイックリファレンス */
+    .ref-card {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-top: 14px;
+    }
+    .ref-card h3 {
+      margin: 0 0 6px 0;
+      font-size: 0.9rem;
+      color: #92400e;
+    }
+    .ref-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.84rem;
+      color: #374151;
+    }
+    .ref-list li { margin-bottom: 3px; }
+
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+      margin-top: 14px;
+    }
+    /* 解説＆アフィリエイトエリア */
+    .guide-section h3 {
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin: 16px 0 6px 0;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">建設施工計画・現場計算ツール</span>
+  <h1>土木専用・単位換算オールインワン</h1>
+  <p>荷重・応力度・勾配・面積（坪/反）・寸尺・流量を1画面で双方向リアルタイム換算</p>
+</header>
+
+<div class="container">
+
+  <!-- 【広告枠①】忍者アドマックス（スマホ/PC兼用バナー枠） -->
+  <div class="ad-slot">
+    【広告スペース①】ここに忍者アドマックスの広告タグ（320x50 または レスポンシブ）を貼り付け
+  </div>
+
+  <!-- メイン換算カード -->
+  <div class="card">
+    <h2 class="card-title">1. カテゴリ選択・双方向リアルタイム換算</h2>
+
+    <!-- カテゴリタブ -->
+    <div class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="force" onclick="switchTab('force')">荷重・力</button>
+      <button type="button" class="tab-btn" data-tab="stress" onclick="switchTab('stress')">応力度・圧力</button>
+      <button type="button" class="tab-btn" data-tab="slope" onclick="switchTab('slope')">勾配・角度</button>
+      <button type="button" class="tab-btn" data-tab="area" onclick="switchTab('area')">面積（坪・反）</button>
+      <button type="button" class="tab-btn" data-tab="length" onclick="switchTab('length')">長さ・尺貫</button>
+      <button type="button" class="tab-btn" data-tab="flow" onclick="switchTab('flow')">体積・流量</button>
+    </div>
+
+    <!-- 操作バー -->
+    <div class="action-bar">
+      <span class="action-hint">※どの枠に数値を入力しても、他の全単位が即座に更新されます</span>
+      <div class="action-btns">
+        <button type="button" class="btn-sm primary" onclick="loadSample()">サンプル値</button>
+        <button type="button" class="btn-sm" onclick="clearInputs()">クリア</button>
+      </div>
+    </div>
+
+    <!-- 動的入力エリア -->
+    <div id="converterContainer"></div>
+
+    <!-- 勾配タブ専用：プリセット＆ライブSVG図解 -->
+    <div id="slopeExtras" style="display:none;">
+      <div class="preset-btns" id="slopePresets">
+        <button type="button" class="preset-btn" onclick="applySlopePreset('ratio', 1.0)">1 : 1.0</button>
+        <button type="button" class="preset-btn" onclick="applySlopePreset('ratio', 1.2)">1 : 1.2</button>
+        <button type="button" class="preset-btn active" onclick="applySlopePreset('ratio', 1.5)">1 : 1.5</button>
+        <button type="button" class="preset-btn" onclick="applySlopePreset('ratio', 1.8)">1 : 1.8</button>
+        <button type="button" class="preset-btn" onclick="applySlopePreset('ratio', 2.0)">1 : 2.0</button>
+        <button type="button" class="preset-btn" onclick="applySlopePreset('pct', 2)">2 %</button>
+        <button type="button" class="preset-btn" onclick="applySlopePreset('pct', 5)">5 %</button>
+        <button type="button" class="preset-btn" onclick="applySlopePreset('pct', 10)">10 %</button>
+      </div>
+
+      <div class="diagram-box">
+        <svg id="slopeSvg" width="100%" height="200" viewBox="0 0 420 200" style="max-width:440px;">
+          <!-- JSで動的に描画 -->
+        </svg>
+      </div>
+    </div>
+
+    <!-- 換算式・早見リファレンス -->
+    <div class="ref-card">
+      <h3 id="refTitle">📌 荷重・力の主な換算基準</h3>
+      <ul class="ref-list" id="refList"></ul>
+    </div>
+
+    <!-- 免責事項 -->
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>本ツールは施工計画・現場検討用の参考換算ツールです。設計計算書・公的申請・契約数量の確定にあたっては、丸め誤差および各基準における重力加速度の定義（g = 9.80665 m/s² または 9.8 m/s²）を必ず確認のうえ、利用者の責任において最終判断を行ってください。
+    </div>
+  </div>
+
+  <!-- 【広告枠②】忍者アドマックス（計算結果直下の高クリック率枠） -->
+  <div class="ad-slot">
+    【広告スペース②】ここに忍者アドマックスの広告タグ（レクタングル 300x250 等）を貼り付け
+  </div>
+
+  <!-- 技術士による解説＆アフィリエイト導線 -->
+  <div class="card guide-section">
+    <h2 class="card-title">土木現場の単位換算ワンポイント解説</h2>
+
+    <h3>① SI単位系（kN / MPa）と旧工学単位（tf / kgf/cm²）の注意点</h3>
+    <p>
+      現在の道路橋示方書やコンクリート標準示方書はSI単位系（kN・MPa・N/mm²）が標準ですが、現場の古い構造図面やクレーン定格荷重表、既製品カタログでは旧工学単位（tf・kgf・kgf/cm²）が混在しています。精密には <strong>1 tf = 9.80665 kN</strong>（概算では 10 kN）ですが、安全側の検算や土圧・反力比較ではこの約2%の差を取り違えないよう注意が必要です。
+    </p>
+
+    <h3>② 勾配表記（法面 1:n と道路縦断 %）の使い分け</h3>
+    <p>
+      土工の法面（のりめん）は<strong>「鉛直1に対して水平n」を表す 1:n 形式</strong>（例：盛土標準 1:1.5＝約33.7°）を用いますが、道路の縦断勾配・横断勾配や排水管の勾配は<strong>「水平100に対して鉛直いくつ上がるか」を表すパーセント（%）</strong>（例：2%＝1:50）を用いるのが一般的です。また、角度（°）と混合すると設計値と大きくズレるため、施工計画書や丁張り設置時は必ず表記法を確認してください。
+    </p>
+
+    <h3>③ 尺貫法（寸・尺・間）と坪が現場で今も残る理由</h3>
+    <p>
+      公的書類はメートル法で統一されているものの、型枠大工・足場・内装・造園などの現場では、定尺資材（3×6合板＝910×1820mm≒3尺×6尺）や用地交渉・農地確認（坪・反・町）の慣習から尺貫法が今も日常的に使われています。打ち合わせ時の認識違いを防ぐため、本ツールで即座に mm や m² へ変換して図面と突合するのが確実です。
+    </p>
+
+    <!-- アフィリエイト誘導エリア -->
+    <div class="aff-box">
+      <h4>📚 施工計画・土木計算の関連書籍・現場アイテム</h4>
+      <p style="margin:0 0 8px 0; font-size:0.83rem;">
+        設計基準の単位系確認や、現場検算・資格試験対策に役立つ定番資料・機器です。
+      </p>
+      <!-- ※以下のhrefをAmazonアソシエイトや楽天、ASPのリンクに差し替えてください -->
+      <a href="#" class="aff-link" rel="nofollow noopener">土木施工管理 現場ハンドブック</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">1級土木施工管理技士 定番テキスト</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">現場用レーザー距離計・勾配計一覧</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営
+</footer>
+
+<script>
+  const G = 9.80665; // 標準重力加速度 (m/s²)
+
+  // カテゴリ定義
+  const CATEGORIES = {
+    force: {
+      title: "荷重・力の主な換算基準",
+      refs: [
+        "1 tf（トン重） = 1,000 kgf = 9.80665 kN",
+        "1 kN = 1,000 N ≈ 0.10197 tf（概算: 10 kN ≈ 1 tf）",
+        "1 kgf = 9.80665 N ≈ 0.009807 kN"
+      ],
+      sample: { unit: "tf", value: 10 },
+      units: [
+        { id: "kN",  label: "キロニュートン", sub: "SI単位", unit: "kN",  toBase: v => v * 1000,       fromBase: b => b / 1000 },
+        { id: "N",   label: "ニュートン",     sub: "SI基本", unit: "N",   toBase: v => v,              fromBase: b => b },
+        { id: "tf",  label: "トン重",         sub: "旧工学", unit: "tf",  toBase: v => v * 1000 * G,   fromBase: b => b / (1000 * G) },
+        { id: "kgf", label: "キログラム重",   sub: "旧工学", unit: "kgf", toBase: v => v * G,          fromBase: b => b / G }
+      ]
+    },
+    stress: {
+      title: "応力度・圧力の主な換算基準",
+      refs: [
+        "1 MPa = 1 N/mm² = 1,000 kN/m² = 1,000 kPa",
+        "1 MPa ≈ 10.197 kgf/cm²（概算: 1 MPa ≈ 10 kgf/cm²）",
+        "1 tf/m² = 9.80665 kN/m²（地耐力・土圧で頻出）"
+      ],
+      sample: { unit: "MPa", value: 24 },
+      units: [
+        { id: "MPa",     label: "メガパスカル",     sub: "コンクリート強度等", unit: "MPa",     toBase: v => v * 1e6,         fromBase: b => b / 1e6 },
+        { id: "N_mm2",   label: "ニュートン/平方mm", sub: "＝ MPa",            unit: "N/mm²",   toBase: v => v * 1e6,         fromBase: b => b / 1e6 },
+        { id: "kN_m2",   label: "キロニュートン/㎡", sub: "＝ kPa / 地耐力",   unit: "kN/m²",   toBase: v => v * 1000,        fromBase: b => b / 1000 },
+        { id: "kPa",     label: "キロパスカル",     sub: "SI圧力",            unit: "kPa",     toBase: v => v * 1000,        fromBase: b => b / 1000 },
+        { id: "kgf_cm2", label: "キログラム重/cm²", sub: "旧工学",            unit: "kgf/cm²", toBase: v => v * G * 10000,   fromBase: b => b / (G * 10000) },
+        { id: "tf_m2",   label: "トン重/㎡",        sub: "旧工学 / 地耐力",   unit: "tf/m²",   toBase: v => v * G * 1000,    fromBase: b => b / (G * 1000) }
+      ]
+    },
+    slope: {
+      title: "勾配・角度の主な換算基準",
+      refs: [
+        "1 : n（鉛直1 : 水平n）→ パーセント (%) = 100 / n",
+        "角度 (°) = atan(1 / n) × (180 / π)",
+        "道路縦断・横断勾配は %、切土・盛土法面は 1:n が一般的"
+      ],
+      sample: { unit: "ratio", value: 1.5 },
+      units: [
+        { id: "ratio", label: "法面勾配 (1 : n の n)", sub: "鉛直1:水平n", unit: "1 : n",
+          toBase: v => (v > 0 ? Math.atan(1 / v) : NaN),
+          fromBase: rad => (rad > 0 && rad < Math.PI / 2 ? 1 / Math.tan(rad) : 0) },
+        { id: "pct",   label: "パーセント勾配",       sub: "道路・排水",  unit: "%",
+          toBase: v => (v >= 0 ? Math.atan(v / 100) : NaN),
+          fromBase: rad => (rad >= 0 && rad < Math.PI / 2 ? Math.tan(rad) * 100 : 0) },
+        { id: "deg",   label: "角度（度数法）",       sub: "水平面から",  unit: "°",
+          toBase: v => (v >= 0 && v < 90 ? (v * Math.PI) / 180 : NaN),
+          fromBase: rad => (rad * 180) / Math.PI }
+      ]
+    },
+    area: {
+      title: "面積（坪・反・町・ha）の主な換算基準",
+      refs: [
+        "1 坪（歩）= 400 / 121 m² ≈ 3.305785 m²",
+        "1 畝 = 30 坪 ≈ 99.174 m² ／ 1 反 = 10 畝 = 300 坪 ≈ 991.74 m²",
+        "1 町 = 10 反 = 3,000 坪 ≈ 9,917.4 m²（≒ 1 ha）",
+        "1 ha = 10,000 m² ／ 1 畳（中京間目安）= 1.62 m²"
+      ],
+      sample: { unit: "tsubo", value: 100 },
+      units: [
+        { id: "m2",    label: "平方メートル", sub: "基本単位",   unit: "m²",  toBase: v => v,                  fromBase: b => b },
+        { id: "tsubo", label: "坪（歩）",     sub: "400/121 m²", unit: "坪",  toBase: v => v * (400 / 121),    fromBase: b => b / (400 / 121) },
+        { id: "jo",    label: "畳（中京間目安）", sub: "約1.62 m²", unit: "畳", toBase: v => v * 1.62,          fromBase: b => b / 1.62 },
+        { id: "se",    label: "畝（せ）",     sub: "30坪",       unit: "畝",  toBase: v => v * (12000 / 121),  fromBase: b => b / (12000 / 121) },
+        { id: "tan",   label: "反（たん）",   sub: "300坪",      unit: "反",  toBase: v => v * (120000 / 121), fromBase: b => b / (120000 / 121) },
+        { id: "cho",   label: "町（ちょう）", sub: "3,000坪",    unit: "町",  toBase: v => v * (1200000 / 121),fromBase: b => b / (1200000 / 121) },
+        { id: "ha",    label: "ヘクタール",   sub: "10,000 m²",  unit: "ha",  toBase: v => v * 10000,          fromBase: b => b / 10000 },
+        { id: "km2",   label: "平方キロメートル", sub: "100 ha", unit: "km²", toBase: v => v * 1e6,            fromBase: b => b / 1e6 }
+      ]
+    },
+    length: {
+      title: "長さ・尺貫法の主な換算基準",
+      refs: [
+        "1 尺 = 10 / 33 m ≈ 303.03 mm（1 寸 = 1/10 尺 ≈ 30.30 mm）",
+        "1 間 = 6 尺 = 60 / 33 m ≈ 1.818 m（3×6板の長辺目安）",
+        "1 in（インチ）= 25.4 mm ／ 1 ft（フィート）= 12 in = 304.8 mm"
+      ],
+      sample: { unit: "shaku", value: 6 },
+      units: [
+        { id: "mm",    label: "ミリメートル", sub: "設計図面", unit: "mm", toBase: v => v / 1000,           fromBase: b => b * 1000 },
+        { id: "cm",    label: "センチメートル", sub: "",       unit: "cm", toBase: v => v / 100,            fromBase: b => b * 100 },
+        { id: "m",     label: "メートル",     sub: "基本単位", unit: "m",  toBase: v => v,                  fromBase: b => b },
+        { id: "km",    label: "キロメートル", sub: "路線延長", unit: "km", toBase: v => v * 1000,           fromBase: b => b / 1000 },
+        { id: "sun",   label: "寸（すん）",   sub: "尺貫法",   unit: "寸", toBase: v => v * (1 / 33),       fromBase: b => b * 33 },
+        { id: "shaku", label: "尺（しゃく）", sub: "尺貫法",   unit: "尺", toBase: v => v * (10 / 33),      fromBase: b => b * 3.3 },
+        { id: "ken",   label: "間（けん）",   sub: "6尺",      unit: "間", toBase: v => v * (60 / 33),      fromBase: b => b * (33 / 60) },
+        { id: "in",    label: "インチ",       sub: "ヤードポンド", unit: "in", toBase: v => v * 0.0254,     fromBase: b => b / 0.0254 },
+        { id: "ft",    label: "フィート",     sub: "12 in",    unit: "ft", toBase: v => v * 0.3048,         fromBase: b => b / 0.3048 }
+      ]
+    },
+    flow: {
+      title: "体積・流量の主な換算基準",
+      refs: [
+        "体積: 1 m³ = 1,000 L = 1,000,000 mL",
+        "流量: 1 m³/min = 60 m³/h = 1,000 L/min ≈ 16.667 L/s",
+        "排水ポンプ・仮設給水計画で単位の取り違えに注意"
+      ],
+      sample: { unit: "m3min", value: 1.5 },
+      units: [
+        { id: "m3",    label: "立方メートル", sub: "体積", unit: "m³",     group: "体積（Volume）", toBase: v => v,          fromBase: b => b },
+        { id: "L",     label: "リットル",     sub: "体積", unit: "L",      group: "体積（Volume）", toBase: v => v / 1000,   fromBase: b => b * 1000 },
+        { id: "mL",    label: "ミリリットル", sub: "体積", unit: "mL",     group: "体積（Volume）", toBase: v => v / 1e6,    fromBase: b => b * 1e6 },
+        { id: "m3min", label: "立方m/分",     sub: "ポンプ基準", unit: "m³/min", group: "流量（Flow Rate）", toBase: v => v,        fromBase: b => b },
+        { id: "m3h",   label: "立方m/時",     sub: "時間排水",   unit: "m³/h",   group: "流量（Flow Rate）", toBase: v => v / 60,   fromBase: b => b * 60 },
+        { id: "Lmin",  label: "リットル/分",  sub: "小口径等",   unit: "L/min",  group: "流量（Flow Rate）", toBase: v => v / 1000, fromBase: b => b * 1000 },
+        { id: "Ls",    label: "リットル/秒",  sub: "管路・水理", unit: "L/s",    group: "流量（Flow Rate）", toBase: v => (v * 60) / 1000, fromBase: b => (b * 1000) / 60 }
+      ]
+    }
+  };
+
+  let activeTab = "force";
+
+  function formatClean(num) {
+    if (!isFinite(num)) return "";
+    if (num === 0) return "0";
+    const abs = Math.abs(num);
+    if (abs >= 1e9 || (abs > 0 && abs < 1e-6)) {
+      return Number(num.toPrecision(6)).toString();
+    }
+    return parseFloat(num.toFixed(6)).toString();
+  }
+
+  function switchTab(tabKey) {
+    activeTab = tabKey;
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === tabKey);
+    });
+    renderTab();
+    loadSample();
+  }
+
+  function renderTab() {
+    const cat = CATEGORIES[activeTab];
+    const container = document.getElementById("converterContainer");
+    let html = `<div class="conv-grid">`;
+    let lastGroup = "";
+
+    cat.units.forEach(u => {
+      if (u.group && u.group !== lastGroup) {
+        html += `<div class="section-divider">${u.group}</div>`;
+        lastGroup = u.group;
+      }
+      html += `
+        <div class="conv-item" id="item-${u.id}">
+          <div class="conv-label">
+            <span>${u.label}</span>
+            <span class="conv-sub">${u.sub}</span>
+          </div>
+          <div class="input-wrap">
+            <input type="number" step="any" id="inp-${u.id}" placeholder="0"
+                   oninput="onUnitInput('${u.id}')"
+                   onfocus="highlightItem('${u.id}')"
+                   onblur="unhighlightItem('${u.id}')">
+            <span class="unit-tag">${u.unit}</span>
+            <button type="button" class="copy-btn" onclick="copyValue('${u.id}', this)">コピー</button>
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    container.innerHTML = html;
+
+    // 勾配専用エリアの表示切替
+    document.getElementById("slopeExtras").style.display = (activeTab === "slope") ? "block" : "none";
+
+    // リファレンス更新
+    document.getElementById("refTitle").textContent = `📌 ${cat.title}`;
+    document.getElementById("refList").innerHTML = cat.refs.map(r => `<li>${r}</li>`).join("");
+  }
+
+  function highlightItem(id) {
+    const el = document.getElementById(`item-${id}`);
+    if (el) el.classList.add("focused");
+  }
+
+  function unhighlightItem(id) {
+    const el = document.getElementById(`item-${id}`);
+    if (el) el.classList.remove("focused");
+  }
+
+  function onUnitInput(sourceId) {
+    const cat = CATEGORIES[activeTab];
+    const sourceUnit = cat.units.find(u => u.id === sourceId);
+    const rawStr = document.getElementById(`inp-${sourceId}`).value;
+
+    if (rawStr === "" || isNaN(parseFloat(rawStr))) {
+      // 同一グループのみクリア
+      cat.units.forEach(u => {
+        if (u.id !== sourceId && u.group === sourceUnit.group) {
+          document.getElementById(`inp-${u.id}`).value = "";
+        }
+      });
+      if (activeTab === "slope") drawSlopeSvg(NaN);
+      return;
+    }
+
+    const val = parseFloat(rawStr);
+    const baseVal = sourceUnit.toBase(val);
+
+    if (isNaN(baseVal)) {
+      if (activeTab === "slope") drawSlopeSvg(NaN);
+      return;
+    }
+
+    cat.units.forEach(u => {
+      if (u.id !== sourceId && u.group === sourceUnit.group) {
+        const converted = u.fromBase(baseVal);
+        document.getElementById(`inp-${u.id}`).value = formatClean(converted);
+      }
+    });
+
+    if (activeTab === "slope") {
+      syncSlopePresets();
+      drawSlopeSvg(baseVal);
+    }
+  }
+
+  function loadSample() {
+    const cat = CATEGORIES[activeTab];
+    if (activeTab === "flow") {
+      // 体積と流量の両方にサンプル値をセット
+      document.getElementById("inp-m3").value = 10;
+      onUnitInput("m3");
+      document.getElementById("inp-m3min").value = 1.5;
+      onUnitInput("m3min");
+    } else {
+      document.getElementById(`inp-${cat.sample.unit}`).value = cat.sample.value;
+      onUnitInput(cat.sample.unit);
+    }
+  }
+
+  function clearInputs() {
+    const cat = CATEGORIES[activeTab];
+    cat.units.forEach(u => {
+      document.getElementById(`inp-${u.id}`).value = "";
+    });
+    if (activeTab === "slope") {
+      document.querySelectorAll("#slopePresets .preset-btn").forEach(b => b.classList.remove("active"));
+      drawSlopeSvg(NaN);
+    }
+  }
+
+  function copyValue(unitId, btn) {
+    const inp = document.getElementById(`inp-${unitId}`);
+    if (!inp || inp.value === "") return;
+
+    // iFrame対応の安全なコピー処理（document.execCommand）
+    const temp = document.createElement("textarea");
+    temp.value = inp.value;
+    temp.style.position = "fixed";
+    temp.style.left = "-9999px";
+    document.body.appendChild(temp);
+    temp.select();
+    try {
+      document.execCommand("copy");
+      btn.textContent = "コピー済";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "コピー";
+        btn.classList.remove("copied");
+      }, 1400);
+    } catch (e) {
+      // コピー非対応環境では何もしない
+    }
+    document.body.removeChild(temp);
+  }
+
+  function applySlopePreset(unitId, value) {
+    document.getElementById(`inp-${unitId}`).value = value;
+    onUnitInput(unitId);
+  }
+
+  function syncSlopePresets() {
+    const rVal = parseFloat(document.getElementById("inp-ratio").value);
+    const pVal = parseFloat(document.getElementById("inp-pct").value);
+    document.querySelectorAll("#slopePresets .preset-btn").forEach(btn => {
+      const txt = btn.textContent.trim();
+      let match = false;
+      if (txt.startsWith("1 :") && !isNaN(rVal)) {
+        const n = parseFloat(txt.replace("1 :", "").trim());
+        match = Math.abs(rVal - n) < 0.01;
+      } else if (txt.endsWith("%") && !isNaN(pVal)) {
+        const p = parseFloat(txt.replace("%", "").trim());
+        match = Math.abs(pVal - p) < 0.05;
+      }
+      btn.classList.toggle("active", match);
+    });
+  }
+
+  function drawSlopeSvg(rad) {
+    const svg = document.getElementById("slopeSvg");
+    const svgW = 420;
+    const svgH = 200;
+
+    if (isNaN(rad) || rad <= 0 || rad >= Math.PI / 2) {
+      svg.innerHTML = `
+        <text x="${svgW / 2}" y="${svgH / 2}" text-anchor="middle" font-size="12" fill="#64748b">
+          有効な勾配または角度（0°超〜90°未満）を入力すると図解が表示されます
+        </text>
+      `;
+      return;
+    }
+
+    const n = 1 / Math.tan(rad);
+    const pct = Math.tan(rad) * 100;
+    const deg = (rad * 180) / Math.PI;
+
+    const baseX = 76;
+    const baseY = 158;
+    const maxW = 240;
+    const maxH = 112;
+
+    // 縦横の最大範囲に収まるようスケール計算
+    const runRatio = 1 / Math.tan(rad);
+    let drawW, drawH;
+    if (runRatio >= maxW / maxH) {
+      drawW = maxW;
+      drawH = Math.max(8, drawW * Math.tan(rad));
+    } else {
+      drawH = maxH;
+      drawW = Math.max(10, drawH / Math.tan(rad));
+    }
+
+    const topX = baseX + drawW;
+    const topY = baseY - drawH;
+
+    // 角度アーク座標
+    const arcR = Math.min(36, drawW * 0.45);
+    const arcEndX = baseX + arcR * Math.cos(rad);
+    const arcEndY = baseY - arcR * Math.sin(rad);
+
+    svg.innerHTML = `
+      <!-- タイトル -->
+      <text x="${svgW / 2}" y="20" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">
+        勾配イメージ（直角三角形）
+      </text>
+      <!-- 三角形本体 -->
+      <polygon points="${baseX},${baseY} ${topX},${baseY} ${topX},${topY}" fill="#dbeafe" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+      <!-- 直角マーク -->
+      <polyline points="${topX - 10},${baseY} ${topX - 10},${baseY - 10} ${topX},${baseY - 10}" fill="none" stroke="#1e3a8a" stroke-width="1.2"/>
+      <!-- 角度アーク -->
+      <path d="M ${baseX + arcR} ${baseY} A ${arcR} ${arcR} 0 0 0 ${arcEndX.toFixed(1)} ${arcEndY.toFixed(1)}"
+            fill="none" stroke="#d97706" stroke-width="2"/>
+      <text x="${baseX + arcR + 6}" y="${baseY - 8}" font-size="11" font-weight="bold" fill="#b45309">${deg.toFixed(1)}°</text>
+      <!-- 水平距離ラベル -->
+      <text x="${(baseX + topX) / 2}" y="${baseY + 20}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">
+        水平 = ${n >= 100 ? n.toFixed(0) : n.toFixed(2)}（または 100）
+      </text>
+      <!-- 鉛直高さラベル -->
+      <text x="${topX + 10}" y="${(baseY + topY) / 2 + 4}" text-anchor="start" font-size="11" font-weight="bold" fill="#059669">
+        鉛直 = 1（${pct.toFixed(1)}%）
+      </text>
+      <!-- 斜面ラベル -->
+      <text x="${(baseX + topX) / 2 - 12}" y="${(baseY + topY) / 2 - 10}" text-anchor="end" font-size="11" font-weight="bold" fill="#dc2626">
+        1 : ${n >= 100 ? n.toFixed(0) : n.toFixed(2)}
+      </text>
+    `;
+  }
+
+  // 初期化
+  renderTab();
+  loadSample();
+</script>
+</body>
+</html>

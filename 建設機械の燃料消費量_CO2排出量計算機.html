@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>建設機械の燃料消費量・CO2排出量計算機｜建設施工計画・環境対策ツール</title>
+  <meta name="description" content="バックホウ・ブルドーザ・クレーン・発電機など複数の建設機械の稼働時間と台数から、総燃料消費量（L・ドラム缶本数）、CO2排出量（t-CO2）、概算燃料費、杉の木吸収換算本数をリアルタイムSVGグラフ付きで自動計算する無料Webツールです。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 4px 0;
+    }
+    header p {
+      font-size: 0.8rem;
+      margin: 0;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* 広告プレースホルダー（本番時は背景や枠線を消してタグのみ配置） */
+    .ad-slot {
+      background: #e5e7eb;
+      border: 1px dashed #9ca3af;
+      color: #4b5563;
+      text-align: center;
+      padding: 12px;
+      margin: 12px 0;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input[type="number"], input[type="text"], select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .preset-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .helper-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    /* 重機リスト行 */
+    .machine-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .machine-row {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .machine-row-top {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .machine-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 26px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: bold;
+    }
+    .machine-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 680px) {
+      .machine-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    .machine-grid label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .btn-del {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-del:hover { background: #fee2e2; }
+    .btn-add {
+      width: 100%;
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px dashed var(--primary);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-add:hover { background: #dbeafe; }
+
+    /* 結果表示エリア */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+    .result-hero .main-val {
+      font-size: 1.95rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .result-hero .sub-val {
+      font-size: 0.92rem;
+      color: #374151;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 520px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box.highlight {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+    }
+    .metric-box .m-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .metric-box .m-value {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: var(--text);
+      margin-top: 4px;
+    }
+    /* SVG図解エリア */
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    /* 解説＆アフィリエイトエリア */
+    .guide-section h3 {
+      font-size: 0.98rem;
+      color: var(--primary);
+      margin: 16px 0 6px 0;
+    }
+    .guide-section p, .guide-section li {
+      font-size: 0.9rem;
+      color: #374151;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">建設施工計画・環境対策サポート</span>
+  <h1>建設機械の燃料消費量・CO2排出量計算機</h1>
+  <p>重機ごとの稼働時間から総燃料量（ドラム缶換算）・CO2排出量・燃料費を即時算出</p>
+</header>
+
+<div class="container">
+
+  <!-- 【広告枠①】忍者アドマックス（スマホ/PC兼用バナー枠） -->
+  <div class="ad-slot">
+    【広告スペース①】ここに忍者アドマックスの広告タグ（320x50 または レスポンシブ）を貼り付け
+  </div>
+
+  <!-- 入力カード①：重機リスト -->
+  <div class="card">
+    <h2 class="card-title">1. 使用する建設機械・稼働条件の入力</h2>
+    <div id="machineList" class="machine-list">
+      <!-- JSで動的に描画 -->
+    </div>
+    <button type="button" class="btn-add" onclick="addMachine()">＋ 建設機械を追加する</button>
+    <div class="helper-text" style="margin-top:8px;">
+      ※各機種の「燃費 (L/h)」は標準作業時の概算プリセット値です。現場の機械仕様や実測値に合わせて手動で上書きできます。
+    </div>
+  </div>
+
+  <!-- 入力カード②：全体設定 -->
+  <div class="card">
+    <h2 class="card-title">2. 全体設定（燃料単価・負荷係数・CO2削減施策）</h2>
+    <div class="grid-2">
+      <div>
+        <div class="form-group">
+          <label for="fuelPrice">燃料単価の目安（軽油ベース）</label>
+          <div class="input-row" style="max-width: 220px;">
+            <input type="number" id="fuelPrice" value="165" min="50" max="400" step="1" oninput="calculate()">
+            <span style="font-weight:bold; white-space:nowrap;">円 / L</span>
+          </div>
+          <div class="helper-text">※ガソリン・A重油も同じ単価目安で概算金額を算出します。</div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label>稼働率・負荷係数（作業負荷）</label>
+          <div class="preset-btns" id="loadPresets">
+            <button type="button" class="preset-btn" data-load="0.7" onclick="setLoad(0.7)">軽作業 (0.7)</button>
+            <button type="button" class="preset-btn active" data-load="1.0" onclick="setLoad(1.0)">標準 (1.0)</button>
+            <button type="button" class="preset-btn" data-load="1.25" onclick="setLoad(1.25)">重作業 (1.25)</button>
+          </div>
+          <div class="helper-text">※掘削抵抗が大きい岩盤・硬質土では1.25倍程度、待機や軽作業が多い場合は0.7倍程度を目安にします。</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="reductionRate">
+            CO2・燃料削減施策（アイドリングストップ・B5軽油等）：
+            <span id="reductionRateLabel" style="color:var(--success); font-size:1rem;">0 %</span>
+          </label>
+          <input type="range" id="reductionRate" min="0" max="20" step="1" value="0" oninput="calculate()">
+          <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted);">
+            <span>0%（基準）</span>
+            <span>10%（省エネ運転）</span>
+            <span>20%（積極削減）</span>
+          </div>
+          <div class="helper-text">※削減率を上げると、アイドリングストップや省エネ型重機・バイオ燃料導入後の排出量と削減量を比較できます。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 計算結果カード -->
+  <div class="card">
+    <h2 class="card-title">3. 計算結果・環境負荷サマリー</h2>
+
+    <div id="envAlert" class="alert-box alert-ok">
+      ✅ 計算完了：登録された 3機種 の総燃料消費量およびCO2排出量を算出しました。
+    </div>
+
+    <div class="result-hero">
+      <div class="sub">総燃料消費量（ドラム缶 200L/本 換算） ／ 総CO2排出量</div>
+      <div class="main-val" id="resHeroFuel">2,800 L（約 14.0 本）</div>
+      <div class="sub-val" id="resHeroCo2">総CO2排出量: <strong>7.22 t-CO2</strong>（7,224 kg-CO2）</div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <div class="m-label">概算燃料費</div>
+        <div class="m-value" id="resCost">462,000 円</div>
+        <div class="m-label" id="resCostSub">@165 円/L 基準</div>
+      </div>
+      <div class="metric-box highlight">
+        <div class="m-label">杉の木吸収換算本数目安</div>
+        <div class="m-value" id="resTrees">約 516 本</div>
+        <div class="m-label">1本あたり年間 14 kg-CO2</div>
+      </div>
+      <div class="metric-box">
+        <div class="m-label">削減施策によるCO2削減量</div>
+        <div class="m-value" id="resSavedCo2">0 kg-CO2</div>
+        <div class="m-label" id="resSavedFuel">燃料節約: 0 L</div>
+      </div>
+    </div>
+
+    <!-- リアルタイムSVG横棒グラフ -->
+    <div class="diagram-box">
+      <svg id="co2Chart" width="100%" height="200" viewBox="0 0 540 200" style="max-width:560px;">
+        <!-- JSで動的に描画 -->
+      </svg>
+    </div>
+
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>本ツールの計算結果は施工計画書・環境対策検討用の概算参考値です。実際の燃料消費量は重機の型式・年式・排出ガス規制対応区分・運転操作・天候・現場条件等により大きく変動します。公式な環境報告や自治体提出資料では、実際に給油・購入した納品書（L数）および最新の環境省・経済産業省公表の排出係数を確認のうえ、利用者の責任において最終判断を行ってください。
+    </div>
+  </div>
+
+  <!-- 【広告枠②】忍者アドマックス（計算結果直下の高クリック率枠） -->
+  <div class="ad-slot">
+    【広告スペース②】ここに忍者アドマックスの広告タグ（レクタングル 300x250 等）を貼り付け
+  </div>
+
+  <!-- 技術士による解説＆アフィリエイト導線 -->
+  <div class="card guide-section">
+    <h2 class="card-title">施工計画・環境対策のワンポイント解説</h2>
+
+    <h3>① 施工計画書における環境対策（CO2削減）の書き方</h3>
+    <p>
+      近年の公共工事や民間大型工事では、施工計画書の「環境保全対策」に<strong>具体的な数値目標（CO2排出量・燃料消費量の見積もりと削減目標）</strong>を記載すると評価が高くなります。本ツールの算出結果をもとに、「基準排出量 〇〇 t-CO2 に対し、アイドリングストップの徹底と省エネ運転により 10%（〇〇 kg-CO2）の削減を目指す」といった形で定量的に記述するのがポイントです。
+    </p>
+
+    <h3>② CO2排出係数（軽油 2.58 kg-CO2/L 等）の根拠</h3>
+    <p>
+      本ツールでは、環境省「温対法（温室効果ガス排出量算定・報告・公表制度）」等で広く用いられる標準的な排出係数として、<strong>軽油：2.58 kg-CO2/L</strong>、<strong>ガソリン：2.32 kg-CO2/L</strong>、<strong>A重油：2.71 kg-CO2/L</strong>を採用しています。杉の木1本が1年間に吸収するCO2量は約14kg（環境省・林野庁の目安）として換算しており、発注者や近隣住民への分かりやすい環境説明資料としても活用できます。
+    </p>
+
+    <h3>③ ドラム缶手配・現場給油計画のポイント</h3>
+    <p>
+      燃料消費量を「リットル」だけでなく<strong>「ドラム缶（200L/本）換算」</strong>で把握しておくと、現場内の危険物仮貯蔵量の管理が容易になります。消防法上の指定数量（軽油は1,000L＝ドラム缶5本分）を超えないよう、定期的なローリー給油（パトロール給油）の手配頻度や、流出事故防止用の防油堤・オイルマットの備えを施工計画に織り込むことが重要です。
+    </p>
+
+    <h3>④ アイドリングストップ・省エネ型重機・B5軽油の活用</h3>
+    <p>
+      建設現場の燃料ロスの多くは「ダンプ待ち・打合せ中のアイドリング」です。<strong>「5分以上の待機時はエンジン停止」</strong>を朝礼で周知するだけで、5〜10%程度の燃料・CO2削減が見込めます。さらに、ハイブリッド建機やICT建機、B5軽油（バイオディーゼル5%混合燃料）を併用すれば、工期短縮と環境負荷低減の両立が可能です。
+    </p>
+
+    <!-- アフィリエイト誘導エリア -->
+    <div class="aff-box">
+      <h4>📚 環境対策・施工計画の関連書籍・燃料管理アイテム</h4>
+      <p style="margin:0 0 8px 0; font-size:0.83rem;">
+        施工計画書の環境対策項目作成や、現場の油漏れ対策・燃料管理に役立つ定番資料・用品です。
+      </p>
+      <!-- ※以下のhrefをAmazonアソシエイトや楽天、ASPのリンクに差し替えてください -->
+      <a href="#" class="aff-link" rel="nofollow noopener">土木工事 施工計画書の書き方・実務書</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">環境対策・脱炭素施工の関連書籍</a>
+      <a href="#" class="aff-link" rel="nofollow noopener">現場用オイルマット・流出油吸着材・給油用品</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営
+</footer>
+
+<script>
+  // 建設機械プリセット（1時間あたり標準燃料消費量 L/h）
+  const MACHINE_PRESETS = [
+    { key: "bh_025",  name: "バックホウ 0.25m³",           rate: 5.5,  fuel: "diesel" },
+    { key: "bh_045",  name: "バックホウ 0.45m³",           rate: 8.5,  fuel: "diesel" },
+    { key: "bh_08",   name: "バックホウ 0.8m³",            rate: 14.0, fuel: "diesel" },
+    { key: "bh_14",   name: "バックホウ 1.4m³",            rate: 23.0, fuel: "diesel" },
+    { key: "bd_15",   name: "ブルドーザ 15t級",            rate: 18.0, fuel: "diesel" },
+    { key: "bd_21",   name: "ブルドーザ 21t級",            rate: 26.0, fuel: "diesel" },
+    { key: "vr_10",   name: "振動ローラ 10t級",            rate: 9.0,  fuel: "diesel" },
+    { key: "cr_25",   name: "ラフテレーンクレーン 25t級",  rate: 8.0,  fuel: "diesel" },
+    { key: "cr_50",   name: "ラフテレーンクレーン 50t級",  rate: 13.0, fuel: "diesel" },
+    { key: "gen_25",  name: "発電機 25kVA",                rate: 4.0,  fuel: "diesel" },
+    { key: "gen_45",  name: "発電機 45kVA",                rate: 7.0,  fuel: "diesel" },
+    { key: "gen_100", name: "発電機 100kVA",               rate: 15.0, fuel: "diesel" },
+    { key: "adt_30",  name: "アーティキュレートダンプ 30t", rate: 22.0, fuel: "diesel" },
+    { key: "custom",  name: "カスタム入力",                rate: 10.0, fuel: "diesel" }
+  ];
+
+  // 燃料種別とCO2排出係数 (kg-CO2/L)
+  const FUEL_TYPES = {
+    diesel:   { label: "軽油 (2.58)",     factor: 2.58 },
+    gasoline: { label: "ガソリン (2.32)", factor: 2.32 },
+    heavyA:   { label: "A重油 (2.71)",    factor: 2.71 }
+  };
+
+  // グラフ用カラーパレット
+  const CHART_COLORS = [
+    "#1e3a8a", "#059669", "#d97706", "#2563eb", "#7c3aed",
+    "#0d9488", "#ea580c", "#475569", "#be123c", "#0284c7"
+  ];
+
+  let nextId = 1;
+  let loadFactor = 1.0;
+
+  // 初期データ（指定の代表的な3台）
+  let machines = [
+    { id: nextId++, preset: "bh_08", name: "バックホウ 0.8m³",           rate: 14.0, qty: 1, hours: 7, days: 10, fuel: "diesel" },
+    { id: nextId++, preset: "bd_15", name: "ブルドーザ 15t級",            rate: 18.0, qty: 1, hours: 7, days: 10, fuel: "diesel" },
+    { id: nextId++, preset: "cr_25", name: "ラフテレーンクレーン 25t級",  rate: 8.0,  qty: 1, hours: 7, days: 10, fuel: "diesel" }
+  ];
+
+  function renderMachineList() {
+    const container = document.getElementById("machineList");
+    container.innerHTML = machines.map((m, idx) => {
+      const presetOptions = MACHINE_PRESETS.map(p =>
+        `<option value="${p.key}" ${m.preset === p.key ? "selected" : ""}>${p.name}（目安 ${p.rate} L/h）</option>`
+      ).join("");
+      const fuelOptions = Object.entries(FUEL_TYPES).map(([k, v]) =>
+        `<option value="${k}" ${m.fuel === k ? "selected" : ""}>${v.label}</option>`
+      ).join("");
+
+      return `
+        <div class="machine-row">
+          <div class="machine-row-top">
+            <span class="machine-num">${idx + 1}</span>
+            <select onchange="onPresetChange(${m.id}, this.value)" style="flex:1; font-weight:bold;">
+              ${presetOptions}
+            </select>
+            ${machines.length > 1
+              ? `<button type="button" class="btn-del" onclick="removeMachine(${m.id})">削除</button>`
+              : ``}
+          </div>
+          <div class="machine-grid">
+            <div>
+              <label>燃費 (L/h)</label>
+              <input type="number" value="${m.rate}" min="0.1" max="200" step="0.5"
+                     oninput="updateField(${m.id}, 'rate', this.value)">
+            </div>
+            <div>
+              <label>台数 (台)</label>
+              <input type="number" value="${m.qty}" min="1" max="100" step="1"
+                     oninput="updateField(${m.id}, 'qty', this.value)">
+            </div>
+            <div>
+              <label>稼働時間 (h/日)</label>
+              <input type="number" value="${m.hours}" min="0.5" max="24" step="0.5"
+                     oninput="updateField(${m.id}, 'hours', this.value)">
+            </div>
+            <div>
+              <label>稼働日数 (日)</label>
+              <input type="number" value="${m.days}" min="1" max="365" step="1"
+                     oninput="updateField(${m.id}, 'days', this.value)">
+            </div>
+            <div>
+              <label>燃料種別 (係数)</label>
+              <select onchange="updateField(${m.id}, 'fuel', this.value)">
+                ${fuelOptions}
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function addMachine() {
+    const def = MACHINE_PRESETS[1]; // バックホウ0.45m3を初期追加
+    machines.push({
+      id: nextId++,
+      preset: def.key,
+      name: def.name,
+      rate: def.rate,
+      qty: 1,
+      hours: 7,
+      days: 10,
+      fuel: def.fuel
+    });
+    renderMachineList();
+    calculate();
+  }
+
+  function removeMachine(id) {
+    if (machines.length <= 1) return;
+    machines = machines.filter(m => m.id !== id);
+    renderMachineList();
+    calculate();
+  }
+
+  function onPresetChange(id, presetKey) {
+    const m = machines.find(x => x.id === id);
+    const p = MACHINE_PRESETS.find(x => x.key === presetKey);
+    if (!m || !p) return;
+    m.preset = p.key;
+    m.name = p.name;
+    m.rate = p.rate;
+    m.fuel = p.fuel;
+    renderMachineList();
+    calculate();
+  }
+
+  function updateField(id, field, val) {
+    const m = machines.find(x => x.id === id);
+    if (!m) return;
+    if (field === "fuel") {
+      m.fuel = val;
+    } else {
+      m[field] = Math.max(0, parseFloat(val) || 0);
+    }
+    calculate();
+  }
+
+  function setLoad(val) {
+    loadFactor = val;
+    document.querySelectorAll("#loadPresets .preset-btn").forEach(btn => {
+      btn.classList.toggle("active", Math.abs(parseFloat(btn.dataset.load) - val) < 0.001);
+    });
+    calculate();
+  }
+
+  function formatNum(num, digits = 0) {
+    return num.toLocaleString("ja-JP", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+
+  function calculate() {
+    const fuelPrice = Math.max(0, parseFloat(document.getElementById("fuelPrice").value) || 0);
+    const reductionPct = Math.min(20, Math.max(0, parseFloat(document.getElementById("reductionRate").value) || 0));
+    const reductionMult = 1 - reductionPct / 100;
+
+    document.getElementById("reductionRateLabel").textContent = `${reductionPct} %`;
+
+    let baseFuelTotal = 0;
+    let baseCo2TotalKg = 0;
+
+    const breakdown = machines.map((m, idx) => {
+      const factor = FUEL_TYPES[m.fuel] ? FUEL_TYPES[m.fuel].factor : 2.58;
+      const baseFuel = m.rate * m.qty * m.hours * m.days * loadFactor;
+      const fuel = baseFuel * reductionMult;
+      const baseCo2Kg = baseFuel * factor;
+      const co2Kg = baseCo2Kg * reductionMult;
+
+      baseFuelTotal += baseFuel;
+      baseCo2TotalKg += baseCo2Kg;
+
+      return {
+        label: m.preset === "custom" ? `カスタム重機 #${idx + 1}` : m.name,
+        fuel,
+        co2Kg,
+        qty: m.qty
+      };
+    });
+
+    const netFuelTotal = baseFuelTotal * reductionMult;
+    const savedFuel = baseFuelTotal - netFuelTotal;
+    const netCo2TotalKg = baseCo2TotalKg * reductionMult;
+    const netCo2TotalTon = netCo2TotalKg / 1000;
+    const savedCo2Kg = baseCo2TotalKg - netCo2TotalKg;
+
+    const drums = netFuelTotal / 200;
+    const totalCost = Math.round(netFuelTotal * fuelPrice);
+    const cedarTrees = Math.round(netCo2TotalKg / 14);
+
+    // UI更新
+    document.getElementById("envAlert").textContent =
+      `✅ 計算完了：登録された ${machines.length}機種（負荷係数 ${loadFactor}／削減率 ${reductionPct}%）の環境負荷を算出しました。`;
+
+    document.getElementById("resHeroFuel").textContent =
+      `${formatNum(netFuelTotal, 0)} L（約 ${formatNum(drums, 1)} 本）`;
+    document.getElementById("resHeroCo2").innerHTML =
+      `総CO2排出量: <strong>${formatNum(netCo2TotalTon, 2)} t-CO2</strong>（${formatNum(netCo2TotalKg, 0)} kg-CO2）`;
+
+    document.getElementById("resCost").textContent = `${formatNum(totalCost, 0)} 円`;
+    document.getElementById("resCostSub").textContent = `@${formatNum(fuelPrice, 0)} 円/L 基準`;
+
+    document.getElementById("resTrees").textContent = `約 ${formatNum(cedarTrees, 0)} 本`;
+
+    document.getElementById("resSavedCo2").textContent = `${formatNum(savedCo2Kg, 0)} kg-CO2`;
+    document.getElementById("resSavedFuel").textContent = `燃料節約: ${formatNum(savedFuel, 0)} L`;
+
+    drawChart(breakdown, netCo2TotalKg);
+  }
+
+  function drawChart(breakdown, totalCo2Kg) {
+    const svg = document.getElementById("co2Chart");
+    const svgW = 540;
+    const padL = 175;
+    const padR = 125;
+    const barMaxW = svgW - padL - padR;
+    const startY = 38;
+    const rowH = 34;
+    const barH = 20;
+
+    const svgH = Math.max(110, startY + breakdown.length * rowH + 18);
+    svg.setAttribute("height", svgH);
+    svg.setAttribute("viewBox", `0 0 ${svgW} ${svgH}`);
+
+    const maxCo2 = Math.max(...breakdown.map(b => b.co2Kg), 1);
+
+    let html = `
+      <text x="${svgW / 2}" y="20" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">
+        機種別 CO2排出量（kg-CO2）・構成比
+      </text>
+      <line x1="${padL}" y1="${startY - 6}" x2="${padL}" y2="${svgH - 12}" stroke="#94a3b8" stroke-width="1.2"/>
+    `;
+
+    breakdown.forEach((b, idx) => {
+      const y = startY + idx * rowH;
+      const w = Math.max(2, (b.co2Kg / maxCo2) * barMaxW);
+      const pct = totalCo2Kg > 0 ? (b.co2Kg / totalCo2Kg) * 100 : 0;
+      const color = CHART_COLORS[idx % CHART_COLORS.length];
+      const shortName = b.label.length > 14 ? b.label.slice(0, 14) + "…" : b.label;
+
+      html += `
+        <text x="${padL - 8}" y="${y + 14}" text-anchor="end" font-size="10.5" font-weight="bold" fill="#334155">${shortName}</text>
+        <rect x="${padL}" y="${y}" width="${barMaxW}" height="${barH}" rx="4" fill="#e2e8f0" opacity="0.6"/>
+        <rect x="${padL}" y="${y}" width="${w}" height="${barH}" rx="4" fill="${color}" opacity="0.9"/>
+        <text x="${padL + barMaxW + 8}" y="${y + 14}" text-anchor="start" font-size="10" font-weight="bold" fill="#1f2937">
+          ${formatNum(b.co2Kg, 0)} kg (${pct.toFixed(1)}%)
+        </text>
+      `;
+    });
+
+    svg.innerHTML = html;
+  }
+
+  // 初期化
+  renderMachineList();
+  calculate();
+</script>
+</body>
+</html>
