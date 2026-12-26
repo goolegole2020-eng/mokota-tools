@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>鉄筋重量・本数・定尺ロス計算機｜建設施工計画・積算ツール</title>
+  <meta name="description" content="D10〜D38のJIS単位質量で鉄筋明細を一括集計。ロス率込み総重量と定尺換算本数をリアルタイム計算。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 12px; }
+    .tbl th, .tbl td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: center; }
+    .tbl th { background: #f3f4f6; font-weight: bold; }
+    .add-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 6px;
+      padding: 8px 14px; font-size: 0.85rem; font-weight: bold; cursor: pointer;
+    }
+    .del-btn {
+      background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; border-radius: 4px;
+      padding: 4px 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・鉄筋管理サポート</span>
+  <h1>鉄筋重量・本数・定尺ロス計算機</h1>
+  <p>D10〜D38のJIS単位質量で総重量・総延長・定尺本数を一括算出</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 鉄筋明細の入力（JIS単位質量）</h2>
+    <div style="overflow-x:auto;">
+      <table class="tbl" id="rebarTable">
+        <thead><tr><th>呼び径（単位質量）</th><th>1本長 (m)</th><th>本数</th><th>小計 (kg)</th><th>削除</th></tr></thead>
+        <tbody id="rebarBody"></tbody>
+      </table>
+    </div>
+    <button type="button" class="add-btn" onclick="addRow()">＋ 鉄筋を追加</button>
+    <div class="form-group" style="margin-top:14px; max-width:260px;">
+      <label for="lossRate">加工・定尺ロス率 (%)</label>
+      <input type="number" id="lossRate" value="3" min="0" max="20" step="0.5" oninput="calculate()">
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. 集計結果（総重量・定尺本数目安）</h2>
+    <div class="result-hero">
+      <div class="sub">総重量（ロス率込）</div>
+      <div class="main-val" id="resTotalTon">1.45 t</div>
+      <div class="sub-val" id="resTotalKg">1,452 kg（正味: 1,410 kg）</div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="m-label">総延長</div><div class="m-value" id="resTotalLen">960.0 m</div></div>
+      <div class="metric-box"><div class="m-label">定尺 5.5m 換算目安</div><div class="m-value" id="res55">175 本</div></div>
+      <div class="metric-box"><div class="m-label">定尺 10.0m 換算目安</div><div class="m-value" id="res100">96 本</div></div>
+    </div>
+    <div class="disclaimer"><strong>【免責事項】</strong>JIS G 3112（鉄筋コンクリート用棒鋼）の単位質量に基づく概算値です。重ね継手・フック・定着長を含めた加工帳ベースで最終発注数量を確認してください。</div>
+  </div>
+  <div class="card guide-section">
+    <h2 class="card-title">鉄筋重量計算のワンポイント解説</h2>
+    <p>現場での検算には、<strong>D10=0.560 kg/m</strong>、<strong>D13=0.995 kg/m</strong>、<strong>D16=1.56 kg/m</strong>、<strong>D19=2.25 kg/m</strong>、<strong>D22=3.04 kg/m</strong>をよく使います。発注時は加工ロス率（通常3〜5%）を見込みます。</p>
+    <div class="aff-box">
+      <h4>📚 鉄筋・コンクリート構造の関連書籍</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">コンクリート標準示方書・配筋標準図集</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  const REBARS = [
+    {label:"D10 (0.560 kg/m)", kgm:0.560},
+    {label:"D13 (0.995 kg/m)", kgm:0.995},
+    {label:"D16 (1.560 kg/m)", kgm:1.560},
+    {label:"D19 (2.250 kg/m)", kgm:2.250},
+    {label:"D22 (3.040 kg/m)", kgm:3.040},
+    {label:"D25 (3.980 kg/m)", kgm:3.980},
+    {label:"D29 (5.040 kg/m)", kgm:5.040},
+    {label:"D32 (6.230 kg/m)", kgm:6.230},
+    {label:"D35 (7.510 kg/m)", kgm:7.510},
+    {label:"D38 (8.950 kg/m)", kgm:8.950}
+  ];
+  let rows = [
+    {idx:1, len:4.0, qty:120},
+    {idx:2, len:6.0, qty:80}
+  ];
+  function renderRows() {
+    document.getElementById("rebarBody").innerHTML = rows.map((r, i) => {
+      const sub = REBARS[r.idx].kgm * r.len * r.qty;
+      return `
+      <tr>
+        <td><select onchange="rows[${i}].idx=parseInt(this.value);renderRows();calculate();">${REBARS.map((m,mi)=>`<option value="${mi}" ${mi===r.idx?'selected':''}>${m.label}</option>`).join("")}</select></td>
+        <td><input type="number" value="${r.len}" min="0.1" step="0.1" style="width:74px;" oninput="rows[${i}].len=parseFloat(this.value)||0;calculate();"></td>
+        <td><input type="number" value="${r.qty}" min="1" step="1" style="width:70px;" oninput="rows[${i}].qty=parseFloat(this.value)||0;calculate();"></td>
+        <td id="sub_${i}">${sub.toFixed(1)}</td>
+        <td><button type="button" class="del-btn" onclick="rows.splice(${i},1);renderRows();calculate();">削除</button></td>
+      </tr>`;
+    }).join("");
+  }
+  function addRow() { rows.push({idx:1, len:4.0, qty:10}); renderRows(); calculate(); }
+  function calculate() {
+    const loss = parseFloat(document.getElementById("lossRate").value) || 0;
+    let netKg = 0, totalLen = 0;
+    rows.forEach((r, i) => {
+      const sub = REBARS[r.idx].kgm * r.len * r.qty;
+      netKg += sub;
+      totalLen += r.len * r.qty;
+      const cell = document.getElementById("sub_" + i);
+      if (cell) cell.textContent = sub.toFixed(1);
+    });
+    const grossKg = netKg * (1 + loss / 100);
+    document.getElementById("resTotalTon").textContent = (grossKg / 1000).toFixed(2) + " t";
+    document.getElementById("resTotalKg").textContent = `${Math.round(grossKg).toLocaleString()} kg（正味: ${Math.round(netKg).toLocaleString()} kg）`;
+    document.getElementById("resTotalLen").textContent = totalLen.toFixed(1) + " m";
+    document.getElementById("res55").textContent = Math.ceil(totalLen / 5.5) + " 本";
+    document.getElementById("res100").textContent = Math.ceil(totalLen / 10.0) + " 本";
+  }
+  renderRows();
+  calculate();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

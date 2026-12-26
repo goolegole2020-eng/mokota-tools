@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>建設機械の燃料消費量・CO2排出量計算機｜建設施工計画・環境管理ツール</title>
+  <meta name="description" content="重機リストと稼働時間から軽油消費量、ドラム缶換算、燃料費、CO2排出量・杉の木換算を一括集計。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 12px; }
+    .tbl th, .tbl td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: center; }
+    .tbl th { background: #f3f4f6; font-weight: bold; }
+    .add-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 6px;
+      padding: 8px 14px; font-size: 0.85rem; font-weight: bold; cursor: pointer;
+    }
+    .del-btn {
+      background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; border-radius: 4px;
+      padding: 4px 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・環境管理サポート</span>
+  <h1>建設機械の燃料消費量・CO2排出量計算機</h1>
+  <p>軽油消費量・ドラム缶換算・燃料費・CO2排出量を複数重機で一括集計</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 稼働重機リストの入力</h2>
+    <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">重機の種類・台数・1日稼働時間・稼働日数を入力すると、軽油消費量とCO2排出量を一括集計します。</p>
+    <div style="overflow-x:auto;">
+      <table class="tbl" id="eqTable">
+        <thead><tr><th>重機機種（標準燃費 L/h）</th><th>台数</th><th>時間/日</th><th>日数</th><th>削除</th></tr></thead>
+        <tbody id="eqBody"></tbody>
+      </table>
+    </div>
+    <button type="button" class="add-btn" onclick="addRow()">＋ 重機を追加</button>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. 集計結果（軽油消費量・CO2排出量）</h2>
+    <div class="result-hero">
+      <div class="sub">総CO2排出量（環境省係数：2.58 kg-CO2/L）</div>
+      <div class="main-val" id="resCo2">2,683 kg-CO2</div>
+      <div class="sub-val" id="resCo2Ton">約 2.68 t-CO2 ／ 杉の木 約 192 本分の年間吸収量</div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="m-label">総軽油消費量</div><div class="m-value" id="resFuel">1,040 L</div></div>
+      <div class="metric-box"><div class="m-label">ドラム缶換算 (200L)</div><div class="m-value" id="resDrums">5.2 本</div></div>
+      <div class="metric-box"><div class="m-label">概算燃料費 (@160円/L)</div><div class="m-value" id="resCost">166,400 円</div></div>
+    </div>
+    <div class="form-group" style="max-width:220px; margin-bottom:10px;">
+      <label for="unitPrice">軽油単価 (円/L)</label>
+      <input type="number" id="unitPrice" value="160" min="50" step="5" oninput="calculate()">
+    </div>
+    <div class="disclaimer"><strong>【免責事項】</strong>標準燃費は一般的な建設機械の中負荷運転目安です。施工計画書や脱炭素報告提出時は、実測値または国土交通省・環境省の最新排出係数をご確認ください。</div>
+  </div>
+  <div class="card guide-section">
+    <h2 class="card-title">環境・燃料管理のワンポイント解説</h2>
+    <p>軽油1Lの燃焼に伴うCO2排出量は一般に<strong>約2.58 kg-CO2</strong>（環境省「温室効果ガス排出量算定・報告・公表制度」ベース目安）で計算されます。アイドリングストップや燃費基準適合車の採用で削減できます。</p>
+    <div class="aff-box">
+      <h4>📚 環境管理・建設機械の関連書籍</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">建設機械施工技術・環境管理ガイド</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  const MACHINES = [
+    {name:"バックホウ 0.28m³ (6 L/h)", rate:6},
+    {name:"バックホウ 0.45m³ (10 L/h)", rate:10},
+    {name:"バックホウ 0.8m³ (16 L/h)", rate:16},
+    {name:"ブルドーザ 15t級 (18 L/h)", rate:18},
+    {name:"ホイールローダ 2.0m³ (14 L/h)", rate:14},
+    {name:"ラフテレーンクレーン 25t (8 L/h)", rate:8},
+    {name:"振動ローラ 10t級 (11 L/h)", rate:11},
+    {name:"ダンプトラック 10t (7 L/h)", rate:7}
+  ];
+  let rows = [
+    {idx:2, qty:1, hrs:6, days:5},
+    {idx:7, qty:2, hrs:6, days:5}
+  ];
+  function renderRows() {
+    document.getElementById("eqBody").innerHTML = rows.map((r, i) => `
+      <tr>
+        <td><select onchange="rows[${i}].idx=parseInt(this.value);calculate();">${MACHINES.map((m,mi)=>`<option value="${mi}" ${mi===r.idx?'selected':''}>${m.name}</option>`).join("")}</select></td>
+        <td><input type="number" value="${r.qty}" min="1" style="width:62px;" oninput="rows[${i}].qty=parseFloat(this.value)||0;calculate();"></td>
+        <td><input type="number" value="${r.hrs}" min="0.5" step="0.5" style="width:68px;" oninput="rows[${i}].hrs=parseFloat(this.value)||0;calculate();"></td>
+        <td><input type="number" value="${r.days}" min="1" style="width:62px;" oninput="rows[${i}].days=parseFloat(this.value)||0;calculate();"></td>
+        <td><button type="button" class="del-btn" onclick="rows.splice(${i},1);renderRows();calculate();">削除</button></td>
+      </tr>
+    `).join("");
+  }
+  function addRow() { rows.push({idx:0, qty:1, hrs:6, days:1}); renderRows(); calculate(); }
+  function calculate() {
+    const price = parseFloat(document.getElementById("unitPrice").value) || 0;
+    const fuel = rows.reduce((acc, r) => acc + MACHINES[r.idx].rate * r.qty * r.hrs * r.days, 0);
+    const co2 = fuel * 2.58;
+    const trees = Math.round(co2 / 14);
+    document.getElementById("resFuel").textContent = Math.round(fuel).toLocaleString() + " L";
+    document.getElementById("resDrums").textContent = (fuel / 200).toFixed(1) + " 本";
+    document.getElementById("resCost").textContent = Math.round(fuel * price).toLocaleString() + " 円";
+    document.getElementById("resCo2").textContent = Math.round(co2).toLocaleString() + " kg-CO2";
+    document.getElementById("resCo2Ton").textContent = `約 ${(co2/1000).toFixed(2)} t-CO2 ／ 杉の木 約 ${trees.toLocaleString()} 本分の年間吸収量`;
+  }
+  renderRows();
+  calculate();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

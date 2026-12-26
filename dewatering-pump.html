@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>仮設排水・釜場ポンプ能力の選定ツール｜建設施工計画・排水管理ツール</title>
+  <meta name="description" content="集水面積・降雨強度・湧水量から必要排水量・全揚程・水中ポンプ口径と台数を自動選定。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      margin-top: 6px;
+      background: var(--primary-light);
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・排水管理サポート</span>
+  <h1>仮設排水・釜場ポンプ能力の選定ツール</h1>
+  <p>合理式による雨水流入量と湧水量の合算から水中ポンプ口径・台数を自動選定</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 集水・排水条件の入力</h2>
+    <div class="grid-2">
+      <div class="form-group"><label for="area">集水面積 A (m²)</label><input type="number" id="area" value="500" min="10" step="10" oninput="calculate()"></div>
+      <div class="form-group"><label for="rain">想定時間雨量 I (mm/h)</label><input type="number" id="rain" value="30" min="0" step="5" oninput="calculate()"></div>
+      <div class="form-group"><label for="runoff">流出係数 f (0.1〜1.0)</label><input type="number" id="runoff" value="0.7" min="0.1" max="1.0" step="0.05" oninput="calculate()"></div>
+      <div class="form-group"><label for="spring">地下水湧水量 (m³/min)</label><input type="number" id="spring" value="0.1" min="0" step="0.05" oninput="calculate()"></div>
+      <div class="form-group"><label for="head">実揚程（排水高低差 m）</label><input type="number" id="head" value="5.0" min="0.5" step="0.5" oninput="calculate()"></div>
+      <div class="form-group"><label for="sf">安全率（余裕率）</label><input type="number" id="sf" value="1.5" min="1.0" max="3.0" step="0.1" oninput="calculate()"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. 水中ポンプ選定結果</h2>
+    <div class="result-hero">
+      <div class="sub">推奨水中ポンプ口径（予備1台確保推奨）</div>
+      <div class="main-val" id="resPump">口径 80 mm（2インチ→3インチ）</div>
+      <div class="sub-val" id="resUnits">常用 1 台 ＋ 予備 1 台</div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="m-label">雨水流入量</div><div class="m-value" id="resRainQ">0.18 m³/min</div></div>
+      <div class="metric-box"><div class="m-label">設計必要排水量</div><div class="m-value" id="resReqQ">0.41 m³/min</div></div>
+      <div class="metric-box"><div class="m-label">概算全揚程</div><div class="m-value" id="resTotalHead">7.5 m</div></div>
+    </div>
+    <div class="disclaimer"><strong>【免責事項】</strong>実際の選定では、ホース延長・屈曲による摩擦損失水頭と、採用メーカーの性能曲線図（Q-H曲線）を必ず確認してください。</div>
+  </div>
+  <div class="card guide-section">
+    <h2 class="card-title">仮設排水計画のワンポイント解説</h2>
+    <p>釜場ポンプは土砂吸引や急な豪雨による故障リスクがあるため、<strong>「常用台数＋予備1台」</strong>の体制と濁水処理設備の検討が基本です。</p>
+    <div class="aff-box">
+      <h4>📚 仮設排水・水中ポンプの関連情報</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">現場用水中ポンプ・ホース一覧</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  const PUMPS = [
+    {dia:50, cap:0.25}, {dia:80, cap:0.55}, {dia:100, cap:1.0}, {dia:150, cap:2.5}, {dia:200, cap:4.5}
+  ];
+  function calculate() {
+    const A = parseFloat(document.getElementById("area").value) || 0;
+    const I = parseFloat(document.getElementById("rain").value) || 0;
+    const f = parseFloat(document.getElementById("runoff").value) || 0.7;
+    const sp = parseFloat(document.getElementById("spring").value) || 0;
+    const h = parseFloat(document.getElementById("head").value) || 1;
+    const sf = parseFloat(document.getElementById("sf").value) || 1.5;
+    const qRain = (f * (I / 1000) * A) / 60;
+    const qReq = (qRain + sp) * sf;
+    const totalH = h + 2.5;
+    const matched = PUMPS.find(p => p.cap >= qReq) || {dia:200, cap:4.5};
+    const units = Math.ceil(qReq / matched.cap);
+    document.getElementById("resRainQ").textContent = qRain.toFixed(2) + " m³/min";
+    document.getElementById("resReqQ").textContent = qReq.toFixed(2) + " m³/min";
+    document.getElementById("resTotalHead").textContent = totalH.toFixed(1) + " m";
+    document.getElementById("resPump").textContent = `口径 ${matched.dia} mm クラス`;
+    document.getElementById("resUnits").textContent = `常用 ${units} 台 ＋ 予備 1 台（目安能力 ${matched.cap} m³/min/台）`;
+  }
+  calculate();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

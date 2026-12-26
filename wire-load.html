@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>玉掛けワイヤー荷重・角度係数・推奨径チェッカー｜建設施工計画・安全管理ツール</title>
+  <meta name="description" content="玉掛け作業のワイヤー1本あたりの張力、吊り角度係数、安全率6を考慮したJIS推奨ワイヤー径を自動計算。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      margin-top: 6px;
+      background: var(--primary-light);
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・安全管理サポート</span>
+  <h1>玉掛けワイヤー荷重・角度係数チェッカー</h1>
+  <p>吊り角度・本数・安全率から1本あたりの張力とJIS推奨ワイヤー径を即時算出</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 吊り荷・玉掛け条件の入力</h2>
+    <div class="grid-2">
+      <div>
+        <div class="form-group">
+          <label for="weight">吊り荷の総重量</label>
+          <div class="input-row">
+            <input type="number" id="weight" value="3.0" min="0.01" step="0.1" oninput="calculate()">
+            <select id="weightUnit" style="width:95px;" onchange="calculate()">
+              <option value="t" selected>t (トン)</option>
+              <option value="kg">kg</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="legs">吊り本数</label>
+          <select id="legs" onchange="toggleFourLegOption(); calculate();">
+            <option value="1">1本吊り（垂直）</option>
+            <option value="2" selected>2本吊り</option>
+            <option value="3">3本吊り</option>
+            <option value="4">4本吊り</option>
+          </select>
+          <div class="checkbox-row" id="fourLegOption" style="display:none;">
+            <input type="checkbox" id="safeThreeLegs" checked onchange="calculate()">
+            <label for="safeThreeLegs" style="margin:0; font-weight:normal; cursor:pointer;">安全側（実質3本支持）で計算する ※推奨</label>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="form-group">
+          <label for="angle">吊り角度（ワイヤー間の頂角：度）</label>
+          <div class="input-row">
+            <input type="number" id="angle" value="60" min="0" max="150" step="5" oninput="syncAngleButtons(); calculate();">
+            <span style="font-weight:bold;">度 (°)</span>
+          </div>
+          <div class="preset-btns" id="anglePresets">
+            <button type="button" class="preset-btn" data-angle="30" onclick="setAngle(30)">30°</button>
+            <button type="button" class="preset-btn active" data-angle="60" onclick="setAngle(60)">60°(上限目安)</button>
+            <button type="button" class="preset-btn" data-angle="90" onclick="setAngle(90)">90°</button>
+            <button type="button" class="preset-btn" data-angle="120" onclick="setAngle(120)">120°(限界)</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="wireType">ワイヤロープ規格（JIS G 3525）</label>
+          <select id="wireType" onchange="calculate()">
+            <option value="6x24_B" selected>6×24 B種（一般的な玉掛け用）</option>
+            <option value="6x37_B">6×37 B種（柔軟性・耐疲労重視）</option>
+            <option value="IWRC_B">IWRC 6×Fi(29) B種（高強度・重荷重用）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="safetyFactor">安全率（クレーン等安全規則：6以上）</label>
+      <div class="input-row" style="max-width:220px;">
+        <input type="number" id="safetyFactor" value="6" min="1" max="12" step="0.5" oninput="calculate()">
+        <span style="font-size:0.85rem; color:var(--muted);">倍</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. 計算結果・推奨ワイヤー径</h2>
+    <div id="angleAlert" class="alert-box alert-ok">✅ 吊り角度 60°以内：標準的な安全範囲内です。</div>
+    <div class="result-hero">
+      <div class="sub">推奨ワイヤロープ呼び径（安全率 <span id="resSF">6</span> 以上確保）</div>
+      <div class="main-val" id="resDiameter">φ 14 mm 以上</div>
+      <div class="sub-val" id="resWireSpec">規格破断荷重: 103.0 kN (10.50 tf) ／ 実安全率: 6.06 倍</div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="m-label">1本あたりの張力（荷重）</div><div class="m-value" id="resTension">1.73 tf</div><div class="m-label" id="resTensionKN">(16.99 kN)</div></div>
+      <div class="metric-box"><div class="m-label">角度係数（張力係数）</div><div class="m-value" id="resFactor">1.155</div><div class="m-label" id="resEffectiveLegs">有効本数: 2本</div></div>
+      <div class="metric-box"><div class="m-label">必要破断荷重</div><div class="m-value" id="resReqBreak">10.39 tf</div><div class="m-label" id="resReqBreakKN">(101.9 kN)</div></div>
+    </div>
+    <div class="diagram-box"><svg id="slingSvg" width="100%" height="190" viewBox="0 0 360 190" style="max-width:360px;"></svg></div>
+    <div class="disclaimer"><strong>【免責事項】</strong>本ツールの計算結果は施工計画・現場検討用の概算参考値です。実際の玉掛け作業においては、ワイヤーの摩耗・素線切れ、シャックル等の付属品の定格荷重、偏心荷重、アイ加工効率などを考慮のうえ、有資格者および現場責任者の判断にて最終確認を行ってください。</div>
+  </div>
+  <div class="card guide-section">
+    <h2 class="card-title">施工計画・現場管理のワンポイント解説</h2>
+    <h3>① なぜ「4本吊り」でも「3本支持」で計算するのか？</h3>
+    <p>吊り荷の重心位置のズレやワイヤー長のわずかな誤差により、実際には対角線上の2〜3本に荷重が集中します。安全側管理のため「有効本数3本」で選定するのが現場の鉄則です。</p>
+    <h3>② 吊り角度は「60°以内」が基本</h3>
+    <p>垂直吊り（1.00倍）に対し、60°で約1.16倍、90°で約1.41倍、120°では2.00倍の張力がかかります。角度が大きい場合は天秤（スプレッダービーム）の使用を検討してください。</p>
+    <div class="aff-box">
+      <h4>📚 施工計画・玉掛け安全管理の関連書籍・現場アイテム</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">玉掛け作業者必携（安全衛生図書）</a>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">1級土木施工管理技士 定番テキスト</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  const WIRE_SPECS = {
+    "6x24_B": [{dia:9,kn:42.6},{dia:10,kn:52.6},{dia:12,kn:75.7},{dia:14,kn:103.0},{dia:16,kn:135.0},{dia:18,kn:170.0},{dia:20,kn:210.0},{dia:22,kn:254.0},{dia:24,kn:303.0},{dia:26,kn:355.0},{dia:28,kn:412.0},{dia:30,kn:473.0},{dia:32,kn:538.0},{dia:36,kn:681.0},{dia:40,kn:841.0}],
+    "6x37_B": [{dia:9,kn:40.9},{dia:10,kn:50.5},{dia:12,kn:72.7},{dia:14,kn:99.0},{dia:16,kn:129.0},{dia:18,kn:164.0},{dia:20,kn:202.0},{dia:22,kn:244.0},{dia:24,kn:291.0},{dia:26,kn:341.0},{dia:28,kn:396.0},{dia:30,kn:454.0},{dia:32,kn:517.0},{dia:36,kn:654.0},{dia:40,kn:808.0}],
+    "IWRC_B": [{dia:9,kn:53.3},{dia:10,kn:65.8},{dia:12,kn:94.7},{dia:14,kn:129.0},{dia:16,kn:168.0},{dia:18,kn:213.0},{dia:20,kn:263.0},{dia:22,kn:318.0},{dia:24,kn:379.0},{dia:26,kn:445.0},{dia:28,kn:516.0},{dia:30,kn:592.0},{dia:32,kn:673.0},{dia:36,kn:852.0},{dia:40,kn:1050.0}]
+  };
+  const G_ACC = 9.80665;
+  function toggleFourLegOption() {
+    const legs = document.getElementById("legs").value;
+    document.getElementById("fourLegOption").style.display = (legs === "4") ? "flex" : "none";
+    if (legs === "1") { document.getElementById("angle").value = 0; syncAngleButtons(); }
+    else if (parseFloat(document.getElementById("angle").value) === 0) { document.getElementById("angle").value = 60; syncAngleButtons(); }
+  }
+  function setAngle(deg) {
+    if (document.getElementById("legs").value === "1") { document.getElementById("legs").value = "2"; toggleFourLegOption(); }
+    document.getElementById("angle").value = deg; syncAngleButtons(); calculate();
+  }
+  function syncAngleButtons() {
+    const val = parseFloat(document.getElementById("angle").value);
+    document.querySelectorAll(".preset-btn").forEach(btn => btn.classList.toggle("active", parseFloat(btn.dataset.angle) === val));
+  }
+  function calculate() {
+    let w = parseFloat(document.getElementById("weight").value) || 0;
+    const weightTon = (document.getElementById("weightUnit").value === "kg") ? w / 1000 : w;
+    const legs = parseInt(document.getElementById("legs").value, 10);
+    const safeThree = document.getElementById("safeThreeLegs").checked;
+    const effLegs = (legs === 4 && safeThree) ? 3 : legs;
+    let angle = parseFloat(document.getElementById("angle").value);
+    if (isNaN(angle) || angle < 0) angle = 0;
+    if (angle > 160) angle = 160;
+    if (legs === 1) angle = 0;
+    const sf = parseFloat(document.getElementById("safetyFactor").value) || 6;
+    const factor = 1 / Math.cos((angle / 2) * Math.PI / 180);
+    const tTon = (weightTon / effLegs) * factor;
+    const tKN = tTon * G_ACC;
+    const reqTon = tTon * sf, reqKN = tKN * sf;
+    const matched = WIRE_SPECS[document.getElementById("wireType").value].find(s => s.kn >= reqKN);
+    document.getElementById("resSF").textContent = sf;
+    document.getElementById("resTension").textContent = tTon.toFixed(2) + " tf";
+    document.getElementById("resTensionKN").textContent = `(${tKN.toFixed(2)} kN)`;
+    document.getElementById("resFactor").textContent = factor.toFixed(3);
+    document.getElementById("resEffectiveLegs").textContent = (legs === 4 && safeThree) ? "有効本数: 3本 (安全側)" : `有効本数: ${effLegs}本`;
+    document.getElementById("resReqBreak").textContent = reqTon.toFixed(2) + " tf";
+    document.getElementById("resReqBreakKN").textContent = `(${reqKN.toFixed(1)} kN)`;
+    if (matched) {
+      document.getElementById("resDiameter").textContent = `φ ${matched.dia} mm 以上`;
+      document.getElementById("resWireSpec").textContent = `規格破断荷重: ${matched.kn.toFixed(1)} kN (${(matched.kn/G_ACC).toFixed(2)} tf) ／ 実安全率: ${tKN>0?(matched.kn/tKN).toFixed(2):"-"} 倍`;
+    } else {
+      document.getElementById("resDiameter").textContent = "φ 40 mm 超（要特殊検討）";
+      document.getElementById("resWireSpec").textContent = "標準テーブル範囲外です。多本吊り・天秤等の使用を検討してください。";
+    }
+    const al = document.getElementById("angleAlert");
+    if (angle <= 60) { al.className = "alert-box alert-ok"; al.textContent = `✅ 吊り角度 ${angle}°：標準的な安全範囲（60°以内）です。`; }
+    else if (angle <= 90) { al.className = "alert-box alert-warn"; al.textContent = `⚠️ 吊り角度 ${angle}°：60°超過。張力が約${((factor-1)*100).toFixed(0)}%増加しています。`; }
+    else if (angle <= 120) { al.className = "alert-box alert-danger"; al.textContent = `🚨 吊り角度 ${angle}°：危険域です！張力が非常に大きくなります（120°で2倍）。`; }
+    else { al.className = "alert-box alert-danger"; al.textContent = `⛔ 吊り角度 ${angle}°：120°超過は原則使用禁止レベルです。`; }
+    const svg = document.getElementById("slingSvg");
+    const cx = 180, hy = 24, ly = 125, h = ly - hy;
+    const sp = legs === 1 ? 0 : Math.min(135, Math.tan(Math.min(angle,140)/2 * Math.PI/180) * h);
+    const col = angle > 90 ? "#dc2626" : (angle > 60 ? "#d97706" : "#1e3a8a");
+    let wires = legs === 1 ? `<line x1="${cx}" y1="${hy}" x2="${cx}" y2="${ly}" stroke="${col}" stroke-width="3"/>`
+      : `<line x1="${cx}" y1="${hy}" x2="${cx-sp}" y2="${ly}" stroke="${col}" stroke-width="3"/><line x1="${cx}" y1="${hy}" x2="${cx+sp}" y2="${ly}" stroke="${col}" stroke-width="3"/>` +
+        (legs>=3?`<line x1="${cx}" y1="${hy}" x2="${cx-sp*0.35}" y2="${ly}" stroke="${col}" stroke-width="2" stroke-dasharray="4,3"/>`:"") +
+        (legs===4?`<line x1="${cx}" y1="${hy}" x2="${cx+sp*0.35}" y2="${ly}" stroke="${col}" stroke-width="2" stroke-dasharray="4,3"/>`:"") +
+        `<text x="${cx}" y="${hy+34}" text-anchor="middle" font-size="12" font-weight="bold" fill="${col}">頂角 ${angle}°</text>`;
+    svg.innerHTML = `<circle cx="${cx}" cy="${hy-6}" r="7" fill="none" stroke="#4b5563" stroke-width="3"/>${wires}<rect x="8" y="54" width="112" height="36" rx="5" fill="#fff" stroke="#cbd5e1"/><text x="64" y="69" text-anchor="middle" font-size="10" fill="#64748b">1本あたり張力</text><text x="64" y="84" text-anchor="middle" font-size="12" font-weight="bold" fill="${col}">${tTon.toFixed(2)} tf</text><rect x="${cx-60}" y="${ly}" width="120" height="44" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><text x="${cx}" y="${ly+26}" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e293b">総重量 ${weightTon.toFixed(2)} t</text>`;
+  }
+  calculate();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

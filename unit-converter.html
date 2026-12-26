@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>土木専用・単位換算オールインワン｜建設施工計画・現場計算ツール</title>
+  <meta name="description" content="力(kN・tf)、応力度(N/mm²・kgf/cm²)、勾配(%・1:n・°)、面積(坪・反・ha)、流量を双方向で即変換。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 12px; }
+    .tbl th, .tbl td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: center; }
+    .tbl th { background: #f3f4f6; font-weight: bold; }
+    .add-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 6px;
+      padding: 8px 14px; font-size: 0.85rem; font-weight: bold; cursor: pointer;
+    }
+    .del-btn {
+      background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; border-radius: 4px;
+      padding: 4px 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・現場計算サポート</span>
+  <h1>土木専用・単位換算オールインワン</h1>
+  <p>現場でよく使う力・応力度・勾配・面積・流量をまとめて即変換</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 力・応力度の換算</h2>
+    <div class="grid-2">
+      <div class="form-group"><label for="forceVal">力の値 (kN)</label><input type="number" id="forceVal" value="100" step="1" oninput="calcForce()"></div>
+      <div class="metric-box"><div class="m-label">tf / kgf / N</div><div class="m-value" id="resForce" style="font-size:1rem;">10.20 tf / 10,197 kgf</div></div>
+      <div class="form-group"><label for="stressVal">応力度 (N/mm² = MPa)</label><input type="number" id="stressVal" value="24" step="1" oninput="calcStress()"></div>
+      <div class="metric-box"><div class="m-label">kgf/cm² / kN/m²</div><div class="m-value" id="resStress" style="font-size:1rem;">244.7 kgf/cm² / 24,000 kN/m²</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. 勾配の相互換算（1:n / % / °）</h2>
+    <div class="grid-2">
+      <div class="form-group"><label for="gType">入力形式</label>
+        <select id="gType" onchange="calcSlope()"><option value="pct">% (パーセント)</option><option value="n" selected>1 : n の n値</option><option value="deg">角度 (°)</option></select>
+      </div>
+      <div class="form-group"><label for="gVal">入力値</label><input type="number" id="gVal" value="1.5" step="0.1" min="0.01" oninput="calcSlope()"></div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="m-label">1 : n 表記</div><div class="m-value" id="resGN">1 : 1.50</div></div>
+      <div class="metric-box"><div class="m-label">パーセント (%)</div><div class="m-value" id="resGPct">66.7 %</div></div>
+      <div class="metric-box"><div class="m-label">角度 (°)</div><div class="m-value" id="resGDeg">33.7 °</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">3. 面積・長さ・流量の換算</h2>
+    <div class="grid-2">
+      <div class="form-group"><label for="areaM2">面積 (m²)</label><input type="number" id="areaM2" value="100" step="10" oninput="calcArea()"></div>
+      <div class="metric-box"><div class="m-label">坪 / 反 / ha</div><div class="m-value" id="resArea" style="font-size:1rem;">30.25 坪 / 0.101 反 / 0.010 ha</div></div>
+      <div class="form-group"><label for="flowMin">流量 (m³/min)</label><input type="number" id="flowMin" value="1.0" step="0.1" oninput="calcFlow()"></div>
+      <div class="metric-box"><div class="m-label">L/min / m³/h / m³/s</div><div class="m-value" id="resFlow" style="font-size:1rem;">1,000 L/min / 60 m³/h</div></div>
+    </div>
+    <div class="aff-box">
+      <h4>📚 設計・積算・現場必携アイテム</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">土木施工管理・現場ポケットブック</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  function calcForce() {
+    const kn = parseFloat(document.getElementById("forceVal").value) || 0;
+    const tf = kn / 9.80665;
+    document.getElementById("resForce").textContent = `${tf.toFixed(2)} tf / ${Math.round(tf*1000).toLocaleString()} kgf`;
+  }
+  function calcStress() {
+    const mpa = parseFloat(document.getElementById("stressVal").value) || 0;
+    document.getElementById("resStress").textContent = `${(mpa * 10.19716).toFixed(1)} kgf/cm² / ${(mpa*1000).toLocaleString()} kN/m²`;
+  }
+  function calcSlope() {
+    const t = document.getElementById("gType").value;
+    const v = Math.max(0.0001, parseFloat(document.getElementById("gVal").value) || 0.0001);
+    let pct = 0, deg = 0, n = 0;
+    if (t === "pct") { pct = v; deg = Math.atan(v/100)*180/Math.PI; n = 100/v; }
+    else if (t === "n") { n = v; pct = 100/v; deg = Math.atan(1/v)*180/Math.PI; }
+    else { deg = Math.min(89.9, v); pct = Math.tan(deg*Math.PI/180)*100; n = 1/Math.tan(deg*Math.PI/180); }
+    document.getElementById("resGN").textContent = `1 : ${n.toFixed(2)}`;
+    document.getElementById("resGPct").textContent = `${pct.toFixed(1)} %`;
+    document.getElementById("resGDeg").textContent = `${deg.toFixed(1)} °`;
+  }
+  function calcArea() {
+    const m2 = parseFloat(document.getElementById("areaM2").value) || 0;
+    document.getElementById("resArea").textContent = `${(m2*0.3025).toFixed(2)} 坪 / ${(m2/991.736).toFixed(3)} 反 / ${(m2/10000).toFixed(4)} ha`;
+  }
+  function calcFlow() {
+    const q = parseFloat(document.getElementById("flowMin").value) || 0;
+    document.getElementById("resFlow").textContent = `${Math.round(q*1000).toLocaleString()} L/min / ${(q*60).toFixed(1)} m³/h`;
+  }
+  calcForce(); calcStress(); calcSlope(); calcArea(); calcFlow();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

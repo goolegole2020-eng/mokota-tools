@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>排水流量・マニング公式・流速計算機｜建設施工計画・仮設排水ツール</title>
+  <meta name="description" content="矩形水路・円形管の粗度係数・断面寸法・勾配から流量Q・流速v・径深Rを自動算出。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 12px; }
+    .tbl th, .tbl td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: center; }
+    .tbl th { background: #f3f4f6; font-weight: bold; }
+    .add-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 6px;
+      padding: 8px 14px; font-size: 0.85rem; font-weight: bold; cursor: pointer;
+    }
+    .del-btn {
+      background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; border-radius: 4px;
+      padding: 4px 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・仮設排水サポート</span>
+  <h1>排水流量・マニング公式・流速計算機</h1>
+  <p>矩形側溝・円形管の流下能力・平均流速・適正流速判定を即時算出</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 水路断面・勾配・粗度係数（マニング公式）</h2>
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="secType">水路形状</label>
+        <select id="secType" onchange="toggleSec(); calculate();">
+          <option value="rect" selected>矩形水路（U字溝・ボックス）</option>
+          <option value="pipe">円形管（ヒューム管・塩ビ管 満流）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="rough">粗度係数 n</label>
+        <select id="rough" onchange="calculate()">
+          <option value="0.013" selected>0.013（コンクリート管・二次製品）</option>
+          <option value="0.010">0.010（塩ビ管・強化プラスチック）</option>
+          <option value="0.015">0.015（現場打ちコンクリート）</option>
+          <option value="0.025">0.025（素掘り土水路）</option>
+        </select>
+      </div>
+      <div class="form-group" id="rectB"><label for="b">水路幅 B (m)</label><input type="number" id="b" value="0.50" min="0.05" step="0.05" oninput="calculate()"></div>
+      <div class="form-group" id="rectH"><label for="h">水深 h (m)</label><input type="number" id="h" value="0.40" min="0.05" step="0.05" oninput="calculate()"></div>
+      <div class="form-group" id="pipeD" style="display:none;"><label for="dia">内径 D (m)</label><input type="number" id="dia" value="0.40" min="0.1" step="0.05" oninput="calculate()"></div>
+      <div class="form-group"><label for="slope">縦断勾配 I (%)</label><input type="number" id="slope" value="0.5" min="0.05" step="0.1" oninput="calculate()"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. 流下能力・流速判定結果</h2>
+    <div id="velAlert" class="alert-box alert-ok">✅ 適正流速範囲内（目安: 0.6〜3.0 m/s）です。</div>
+    <div class="result-hero">
+      <div class="sub">満流／指定水深の流下能力 Q</div>
+      <div class="main-val" id="resQ">0.342 m³/s</div>
+      <div class="sub-val" id="resQmin">分換算: 20.5 m³/min ／ 時換算: 1,231 m³/h</div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="m-label">平均流速 v</div><div class="m-value" id="resV">1.71 m/s</div></div>
+      <div class="metric-box"><div class="m-label">通水断面積 A</div><div class="m-value" id="resA">0.200 m²</div></div>
+      <div class="metric-box"><div class="m-label">径深 R (= A/P)</div><div class="m-value" id="resR">0.154 m</div></div>
+    </div>
+    <div class="disclaimer"><strong>【免責事項】</strong>マニング公式（v = (1/n) R^(2/3) I^(1/2)）に基づく等流計算です。実際の排水設計では、計画降雨強度・余裕高（20%等）・許容最小/最大流速を下水道指針等で確認してください。</div>
+  </div>
+  <div class="card guide-section">
+    <h2 class="card-title">排水設計のワンポイント解説</h2>
+    <p>土砂の堆積を防ぐため<strong>最小流速 0.6 m/s以上</strong>、管渠や側溝の摩耗を防ぐため<strong>最大流速 3.0 m/s以下</strong>が一般的な目安とされます。勾配は「%（1% = 0.01）」で入力してください。</p>
+    <div class="aff-box">
+      <h4>📚 排水・水理設計の関連書籍</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">道路土工・排水工指針・水理公式集</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  function toggleSec() {
+    const t = document.getElementById("secType").value;
+    document.getElementById("rectB").style.display = t === "rect" ? "block" : "none";
+    document.getElementById("rectH").style.display = t === "rect" ? "block" : "none";
+    document.getElementById("pipeD").style.display = t === "pipe" ? "block" : "none";
+  }
+  function calculate() {
+    const t = document.getElementById("secType").value;
+    const n = parseFloat(document.getElementById("rough").value) || 0.013;
+    const I = Math.max(0.0001, (parseFloat(document.getElementById("slope").value) || 0.5) / 100);
+    let A = 0, P = 1;
+    if (t === "rect") {
+      const b = parseFloat(document.getElementById("b").value) || 0.5;
+      const h = parseFloat(document.getElementById("h").value) || 0.4;
+      A = b * h;
+      P = b + 2 * h;
+    } else {
+      const d = parseFloat(document.getElementById("dia").value) || 0.4;
+      A = Math.PI * (d * d) / 4;
+      P = Math.PI * d;
+    }
+    const R = A / P;
+    const v = (1 / n) * Math.pow(R, 2 / 3) * Math.pow(I, 0.5);
+    const Q = A * v;
+    document.getElementById("resQ").textContent = Q.toFixed(3) + " m³/s";
+    document.getElementById("resQmin").textContent = `分換算: ${(Q * 60).toFixed(1)} m³/min ／ 時換算: ${Math.round(Q * 3600).toLocaleString()} m³/h`;
+    document.getElementById("resV").textContent = v.toFixed(2) + " m/s";
+    document.getElementById("resA").textContent = A.toFixed(3) + " m²";
+    document.getElementById("resR").textContent = R.toFixed(3) + " m";
+
+    const al = document.getElementById("velAlert");
+    if (v < 0.6) {
+      al.className = "alert-box alert-warn";
+      al.textContent = `⚠️ 流速 ${v.toFixed(2)} m/s：0.6 m/s未満のため土砂堆積に注意してください。`;
+    } else if (v > 3.0) {
+      al.className = "alert-box alert-danger";
+      al.textContent = `🚨 流速 ${v.toFixed(2)} m/s：3.0 m/s超過のため管壁摩耗・飛散に注意してください。`;
+    } else {
+      al.className = "alert-box alert-ok";
+      al.textContent = `✅ 流速 ${v.toFixed(2)} m/s：適正流速範囲内（0.6〜3.0 m/s）です。`;
+    }
+  }
+  calculate();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

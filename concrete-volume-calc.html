@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>生コンクリート打設量・ミキサー車台数計算機｜建設施工計画ツール</title>
+  <meta name="description" content="打設形状・寸法・ロス率から生コン発注量、0.5m³刻み丸め、アジテーター車台数と打設時間を自動算出。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 12px; }
+    .tbl th, .tbl td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: center; }
+    .tbl th { background: #f3f4f6; font-weight: bold; }
+    .add-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 6px;
+      padding: 8px 14px; font-size: 0.85rem; font-weight: bold; cursor: pointer;
+    }
+    .del-btn {
+      background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; border-radius: 4px;
+      padding: 4px 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・コンクリート管理</span>
+  <h1>生コンクリート打設量・ミキサー車台数計算機</h1>
+  <p>打設体積・ロス率・ミキサー車手配台数・所要時間を即時算出</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 打設形状・生コン・ポンプ条件</h2>
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="shape">打設形状</label>
+        <select id="shape" onchange="toggleShape(); calculate();">
+          <option value="box" selected>直方体（スラブ・壁・基礎）</option>
+          <option value="cyl">円柱（杭・柱・基礎）</option>
+        </select>
+      </div>
+      <div class="form-group"><label for="loss">ロス・余剰率 (%)</label><input type="number" id="loss" value="3" min="0" max="15" step="0.5" oninput="calculate()"></div>
+      <div class="form-group" id="boxW"><label for="w">幅 W (m)</label><input type="number" id="w" value="6.0" min="0.1" step="0.1" oninput="calculate()"></div>
+      <div class="form-group" id="boxL"><label for="l">長さ L (m)</label><input type="number" id="l" value="15.0" min="0.1" step="0.1" oninput="calculate()"></div>
+      <div class="form-group" id="cylD" style="display:none;"><label for="dia">直径 D (m)</label><input type="number" id="dia" value="1.5" min="0.1" step="0.1" oninput="calculate()"></div>
+      <div class="form-group"><label for="h">厚さ・高さ H (m)</label><input type="number" id="h" value="0.5" min="0.05" step="0.05" oninput="calculate()"></div>
+      <div class="form-group"><label for="mixer">アジテーター車容量 (m³/台)</label>
+        <select id="mixer" onchange="calculate()">
+          <option value="4.25" selected>10t車（約4.25 m³/台）</option>
+          <option value="3.25">8t車（約3.25 m³/台）</option>
+          <option value="1.75">4t車（約1.75 m³/台）</option>
+        </select>
+      </div>
+      <div class="form-group"><label for="pumpRate">打設能力目安 (m³/h)</label><input type="number" id="pumpRate" value="25" min="5" max="100" step="5" oninput="calculate()"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. 算出結果（発注量・ミキサー台数・所要時間）</h2>
+    <div class="result-hero">
+      <div class="sub">生コンクリート発注目安（ロス率込）</div>
+      <div class="main-val" id="resGross">46.4 m³</div>
+      <div class="sub-val" id="resNet">正味体積: 45.0 m³ ／ 0.5m³単位切り上げ目安: 46.5 m³</div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="m-label">アジテーター車台数</div><div class="m-value" id="resTrucks">11 台</div></div>
+      <div class="metric-box"><div class="m-label">打設所要時間目安</div><div class="m-value" id="resTime">1.9 時間</div></div>
+      <div class="metric-box"><div class="m-label">概算総質量 (2.35t/m³)</div><div class="m-value" id="resWeight">109.0 t</div></div>
+    </div>
+    <div class="disclaimer"><strong>【免責事項】</strong>実際の生コン発注は、プラントの出荷最小単位（通常0.5m³または0.25m³刻み）および先行モルタル・ホッパー残量を加味して最終確認してください。</div>
+  </div>
+  <div class="card guide-section">
+    <h2 class="card-title">生コン手配のワンポイント解説</h2>
+    <p>型枠たわみやポンプ圧送時の配管残量を考慮し、一般に<strong>ロス率2〜5%程度</strong>を見込みます。最終便は「残量調整便」として現場確認後に数量確定できるようプラントと事前打ち合わせしておくと無駄がありません。</p>
+    <div class="aff-box">
+      <h4>📚 コンクリート施工・品質管理の関連書籍</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">コンクリート標準示方書【施工編】</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  function toggleShape() {
+    const s = document.getElementById("shape").value;
+    document.getElementById("boxW").style.display = s === "box" ? "block" : "none";
+    document.getElementById("boxL").style.display = s === "box" ? "block" : "none";
+    document.getElementById("cylD").style.display = s === "cyl" ? "block" : "none";
+  }
+  function calculate() {
+    const s = document.getElementById("shape").value;
+    const h = parseFloat(document.getElementById("h").value) || 0;
+    const loss = parseFloat(document.getElementById("loss").value) || 0;
+    const mixer = parseFloat(document.getElementById("mixer").value) || 4.25;
+    const rate = Math.max(1, parseFloat(document.getElementById("pumpRate").value) || 25);
+    let net = 0;
+    if (s === "box") {
+      net = (parseFloat(document.getElementById("w").value) || 0) * (parseFloat(document.getElementById("l").value) || 0) * h;
+    } else {
+      const d = parseFloat(document.getElementById("dia").value) || 0;
+      net = Math.PI * (d / 2) * (d / 2) * h;
+    }
+    const gross = net * (1 + loss / 100);
+    const rounded = Math.ceil(gross * 2) / 2;
+    const trucks = Math.ceil(rounded / mixer);
+    const hrs = rounded / rate;
+    document.getElementById("resGross").textContent = gross.toFixed(1) + " m³";
+    document.getElementById("resNet").textContent = `正味体積: ${net.toFixed(1)} m³ ／ 0.5m³単位切り上げ目安: ${rounded.toFixed(1)} m³`;
+    document.getElementById("resTrucks").textContent = trucks + " 台";
+    document.getElementById("resTime").textContent = hrs.toFixed(1) + " 時間";
+    document.getElementById("resWeight").textContent = (rounded * 2.35).toFixed(1) + " t";
+  }
+  calculate();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>騒音・振動 距離減衰シミュレーター｜建設施工計画・環境管理ツール</title>
+  <meta name="description" content="複数台の合成騒音レベル、防音対策減衰量、規制基準(85dB/75dB)の達成距離をグラフ化。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 12px; }
+    .tbl th, .tbl td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: center; }
+    .tbl th { background: #f3f4f6; font-weight: bold; }
+    .add-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 6px;
+      padding: 8px 14px; font-size: 0.85rem; font-weight: bold; cursor: pointer;
+    }
+    .del-btn {
+      background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; border-radius: 4px;
+      padding: 4px 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・環境管理サポート</span>
+  <h1>騒音・振動 距離減衰シミュレーター</h1>
+  <p>合成レベル・防音対策・規制基準判定と減衰曲線を即時可視化</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 音源・距離・防音条件</h2>
+    <div class="grid-2">
+      <div class="form-group"><label for="srcDb">基準音源レベル（距離r0にて dB）</label><input type="number" id="srcDb" value="95" min="40" max="130" step="1" oninput="calculate()"></div>
+      <div class="form-group"><label for="units">同機種稼働台数 (台)</label><input type="number" id="units" value="1" min="1" max="10" step="1" oninput="calculate()"></div>
+      <div class="form-group"><label for="r0">基準距離 r0 (m)</label><input type="number" id="r0" value="7" min="1" step="1" oninput="calculate()"></div>
+      <div class="form-group"><label for="dist">評価点（敷地境界）までの距離 r (m)</label><input type="number" id="dist" value="30" min="1" step="1" oninput="calculate()"></div>
+      <div class="form-group">
+        <label for="shield">防音対策の減衰量 (dB)</label>
+        <select id="shield" onchange="calculate()">
+          <option value="0" selected>対策なし (0 dB)</option>
+          <option value="5">仮囲い・防音シート (-5 dB目安)</option>
+          <option value="10">防音パネル・防音壁 (-10 dB目安)</option>
+          <option value="15">全天候型防音ハウス (-15 dB目安)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="limit">規制基準値 (dB)</label>
+        <select id="limit" onchange="calculate()">
+          <option value="85" selected>85 dB（特定建設作業 騒音基準）</option>
+          <option value="75">75 dB（振動基準等）</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. 減衰計算結果・距離グラフ</h2>
+    <div id="noiseAlert" class="alert-box alert-ok">✅ 規制基準値以下です。</div>
+    <div class="result-hero">
+      <div class="sub">評価点（距離 <span id="resDistLabel">30</span> m）での予測レベル</div>
+      <div class="main-val" id="resDb">82.4 dB</div>
+      <div class="sub-val" id="resReach">基準達成に必要な距離目安: 22.1 m 以上</div>
+    </div>
+    <div class="diagram-box"><svg id="noiseSvg" width="100%" height="185" viewBox="0 0 400 185" style="max-width:400px;"></svg></div>
+    <div class="disclaimer"><strong>【免責事項】</strong>点音源の自由空間距離減衰式（20 log10(r/r0)）に基づく概算値です。地表面反射・風向・周辺建物による回折は考慮していません。</div>
+  </div>
+  <div class="card guide-section">
+    <h2 class="card-title">騒音・振動規制のポイント</h2>
+    <p>特定建設作業の騒音規制基準は原則<strong>85 dB以下</strong>、振動は<strong>75 dB以下</strong>（敷地境界線）です。同レベル音源が2台になると合成値は<strong>+3 dB</strong>増加します。</p>
+    <div class="aff-box">
+      <h4>📚 騒音・環境対策の関連アイテム</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">現場用デジタル騒音計・防音シート</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  function calcAt(srcDb, units, r0, r, shield) {
+    return srcDb + 10 * Math.log10(units) - 20 * Math.log10(r / r0) - shield;
+  }
+  function calculate() {
+    const src = parseFloat(document.getElementById("srcDb").value) || 95;
+    const units = Math.max(1, parseInt(document.getElementById("units").value, 10) || 1);
+    const r0 = Math.max(1, parseFloat(document.getElementById("r0").value) || 7);
+    const r = Math.max(1, parseFloat(document.getElementById("dist").value) || 30);
+    const sh = parseFloat(document.getElementById("shield").value) || 0;
+    const lim = parseFloat(document.getElementById("limit").value) || 85;
+    const val = calcAt(src, units, r0, r, sh);
+    const reqR = r0 * Math.pow(10, (src + 10 * Math.log10(units) - sh - lim) / 20);
+    document.getElementById("resDistLabel").textContent = r;
+    document.getElementById("resDb").textContent = val.toFixed(1) + " dB";
+    document.getElementById("resReach").textContent = `基準（${lim} dB）達成距離目安: ${reqR.toFixed(1)} m 以上`;
+    const al = document.getElementById("noiseAlert");
+    if (val <= lim) { al.className = "alert-box alert-ok"; al.textContent = `✅ 予測 ${val.toFixed(1)} dB ≦ 基準 ${lim} dB（適合見込み）`; }
+    else { al.className = "alert-box alert-danger"; al.textContent = `🚨 予測 ${val.toFixed(1)} dB ＞ 基準 ${lim} dB（超過：防音対策または離隔が必要）`; }
+
+    const maxR = Math.max(100, r * 1.4, reqR * 1.2);
+    const toX = d => 45 + (d / maxR) * 335;
+    const toY = db => 155 - Math.max(0, Math.min(1, (db - 45) / 65)) * 130;
+    let pts = "";
+    for (let i = 1; i <= 40; i++) {
+      const d = (maxR * i) / 40;
+      pts += `${toX(d).toFixed(1)},${toY(calcAt(src, units, r0, d, sh)).toFixed(1)} `;
+    }
+    const ly = toY(lim);
+    document.getElementById("noiseSvg").innerHTML = `
+      <line x1="45" y1="25" x2="45" y2="155" stroke="#94a3b8"/>
+      <line x1="45" y1="155" x2="380" y2="155" stroke="#94a3b8"/>
+      <line x1="45" y1="${ly}" x2="380" y2="${ly}" stroke="#dc2626" stroke-dasharray="5,3"/>
+      <text x="50" y="${ly-4}" font-size="10" fill="#dc2626">基準 ${lim}dB</text>
+      <polyline points="${pts}" fill="none" stroke="#1e3a8a" stroke-width="2.5"/>
+      <circle cx="${toX(r)}" cy="${toY(val)}" r="5" fill="${val<=lim?'#059669':'#dc2626'}"/>
+      <text x="${toX(r)}" y="${toY(val)-9}" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">${val.toFixed(1)}dB</text>
+      <text x="210" y="175" text-anchor="middle" font-size="11" fill="#475569">距離 (m) — 最大 ${Math.round(maxR)} m</text>
+    `;
+  }
+  calculate();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

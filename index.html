@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>建設施工計画・現場計算ツール集（全20種）｜無料Web計算ポータル</title>
+  <meta name="description" content="土工・ダンプ台数、玉掛けワイヤー荷重、敷鉄板、コンクリート配車、仮設排水、騒音減衰、WBGT熱中症判定など、建設現場・施工計画書作成で使える無料Web計算ツール20本をまとめたポータルサイトです。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #1e40af;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 24px 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 3px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+    header h1 {
+      font-size: 1.4rem;
+      margin: 6px 0;
+    }
+    header p {
+      font-size: 0.85rem;
+      margin: 0;
+      opacity: 0.92;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .pr-notice {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 8px;
+    }
+    .controls-card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .search-row input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .search-row input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .clear-btn {
+      background: #e5e7eb;
+      border: none;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #374151;
+      cursor: pointer;
+    }
+    .clear-btn:hover { background: #d1d5db; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      color: #374151;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { background: #e5e7eb; }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .count-info {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 0 0 12px 4px;
+    }
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .tool-card {
+      background: var(--card);
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .tool-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+    .tool-cat {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: bold;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    .tool-title {
+      font-size: 1.02rem;
+      font-weight: bold;
+      color: var(--text);
+      margin: 0 0 6px 0;
+    }
+    .tool-desc {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin: 0 0 14px 0;
+      flex-grow: 1;
+    }
+    .tool-link {
+      display: block;
+      text-align: center;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: bold;
+      transition: background 0.15s;
+    }
+    .tool-link:hover { background: var(--primary-hover); }
+    .empty-msg {
+      text-align: center;
+      padding: 40px 16px;
+      background: var(--card);
+      border-radius: 10px;
+      color: var(--muted);
+      grid-column: 1 / -1;
+    }
+    .info-card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .info-card h2 {
+      font-size: 1.02rem;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 12px 0;
+    }
+    .info-card p {
+      font-size: 0.86rem;
+      color: #374151;
+      margin: 0 0 10px 0;
+    }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .aff-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 0.92rem;
+      color: #92400e;
+    }
+    .aff-link {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .disclaimer {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 12px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+      margin-top: 12px;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 20px 16px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="badge">技術士（建設部門）監修・運営</span>
+  <h1>建設施工計画・現場計算ツール集</h1>
+  <p>スマホ・PCのブラウザでそのまま使える無料土木計算ツール 全20種</p>
+</header>
+
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+
+  <!-- 検索・カテゴリ絞り込み -->
+  <div class="controls-card">
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="キーワード検索（例：ダンプ、ワイヤー、鉄板、生コン、WBGT）" oninput="renderTools()">
+      <button type="button" class="clear-btn" onclick="clearSearch()">クリア</button>
+    </div>
+    <div class="tabs" id="categoryTabs"></div>
+  </div>
+
+  <div class="count-info" id="countInfo">表示中：20件</div>
+
+  <!-- ツールカード一覧 -->
+  <div class="tools-grid" id="toolsGrid"></div>
+
+  <!-- サイト説明・アフィリエイト・免責事項 -->
+  <div class="info-card">
+    <h2>当サイトについて・関連書籍のご案内</h2>
+    <p>
+      施工計画書の作成、朝礼・打合せ前の検算、現場での安全管理チェックをブラウザ上で素早く行えるようまとめた無料ツール集です。会社のPCでExcelマクロが開けない環境や、現場のスマートフォンからでもすぐにご利用いただけます。
+    </p>
+
+    <div class="aff-box">
+      <h3>📚 施工計画・資格取得・現場管理のおすすめ書籍・アイテム</h3>
+      <p style="margin:0 0 8px 0; font-size:0.82rem;">
+        ※以下のリンクは準備中です（もしもアフィリエイト提携後にリンクURL／かんたんリンクへ差し替えます）。
+      </p>
+      <!-- ※もしもアフィリエイトのURLまたは「かんたんリンク」に差し替え -->
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">1級土木施工管理技士 定番テキストを探す</a>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">技術士（建設部門）対策書を探す</a>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">現場用レーザー距離計・安全用品を探す</a>
+    </div>
+
+    <div class="disclaimer">
+      <strong>【免責事項】</strong>当サイトの各ツールで算出される数値は、施工計画および現場検討用の概算参考値です。実際の施工計画書への適用、発注者への提出、現場での安全確認においては、必ず最新の基準書・法令および現地の状況を確認のうえ、利用者の責任にて最終判断を行ってください。
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集</p>
+</footer>
+
+<script>
+  const TOOLS = [
+    { file: "wire-load.html", cat: "仮設・重機・土留め", title: "玉掛けワイヤー荷重・角度係数チェッカー", desc: "吊り角度・本数・安全率6を考慮した1本あたりの張力とJIS推奨ワイヤー径を即時算出。" },
+    { file: "earthwork-dump.html", cat: "土工・舗装", title: "土量換算＆ダンプ台数計算機", desc: "地山・ほぐし・締固め土量の相互換算と、普通ダンプ・ADT・RDTの必要台数・回転数を計算。" },
+    { file: "steel-plate-calc.html", cat: "仮設・重機・土留め", title: "敷鉄板の必要枚数・配置面積シミュレーター", desc: "ヤード寸法から3×6〜5×20鉄板の最小枚数配置、総重量、運搬トラック台数を自動判定。" },
+    { file: "concrete-dispatch.html", cat: "コンクリート・鉄筋", title: "コンクリート打設量＆生コン車配車シミュレーター", desc: "体積（割増率込み）、アジテータ車台数、配車間隔とコールドジョイント許容時間をチェック。" },
+    { file: "dewatering-pump.html", cat: "仮設・重機・土留め", title: "仮設排水・釜場ポンプ能力の選定ツール", desc: "雨水流入量と湧水量の合算から、必要な排水能力・全揚程・水中ポンプ口径と台数を自動選定。" },
+    { file: "slope-area-calc.html", cat: "土工・舗装", title: "法面面積・勾配・小段計算機", desc: "切土・盛土の勾配（1:n / ° / %）相互換算、法長・法面積、小段配置と断面図を自動算出。" },
+    { file: "fuel-co2-calc.html", cat: "地盤・環境", title: "建設機械の燃料消費量・CO2排出量計算機", desc: "重機リストと稼働時間から軽油消費量、ドラム缶換算、CO2排出量・杉の木換算を一括集計。" },
+    { file: "sheet-pile-calc.html", cat: "仮設・重機・土留め", title: "土留め（鋼矢板・H鋼）必要本数・総重量計算機", desc: "鋼矢板と親杭横矢板に対応。必要本数、根入れ込み総重量、運搬トラック台数を即時算出。" },
+    { file: "noise-attenuation-calc.html", cat: "地盤・環境", title: "騒音・振動 距離減衰シミュレーター", desc: "複数台の合成レベル、防音対策、規制基準（85dB/75dB）の判定と達成距離をグラフ化。" },
+    { file: "unit-converter.html", cat: "工程・積算・換算", title: "土木専用・単位換算オールインワン", desc: "力・応力度・勾配（% / 1:n / °）・面積（坪・反）・尺貫法・流量を双方向で即変換。" },
+    { file: "asphalt-pavement-calc.html", cat: "土工・舗装", title: "アスファルト舗装・乳剤・合材数量計算機", desc: "表層・基層の合材トン数（ロス率込み）、PK-3/PK-4乳剤量、ドラム缶換算を自動計算。" },
+    { file: "rebar-weight-calc.html", cat: "コンクリート・鉄筋", title: "鉄筋重量・本数・定尺ロス計算機", desc: "D10〜D38のJIS単位質量で明細を一括集計。定尺カット割り図とロス率もリアルタイム表示。" },
+    { file: "ventilation-calc.html", cat: "安全衛生", title: "酸素欠乏・換気ファン能力計算機", desc: "立坑・暗渠・マンホールの体積から必要風量・送風機口径・作業前換気時間を自動算出。" },
+    { file: "formwork-pressure-calc.html", cat: "コンクリート・鉄筋", title: "型枠側圧・セパレーター負荷計算ツール", desc: "打設速度・温度・スランプから最大側圧分布とセパレーター1本あたりの負担荷重を判定。" },
+    { file: "wbgt-heatstroke-calc.html", cat: "安全衛生", title: "WBGT（暑さ指数）・熱中症対策アラート判定", desc: "気温・湿度・作業環境からWBGT目安と5段階アラート、推奨休憩サイクルを算出。" },
+    { file: "weather-stop-criteria.html", cat: "安全衛生", title: "強風・降雨時の作業中止基準早見ツール", desc: "平均風速・時間雨量・雷鳴の有無から、クレーンや高所・土工など8工種の可否を判定。" },
+    { file: "labor-schedule-calc.html", cat: "工程・積算・換算", title: "歩掛ベースの人工・日数シミュレーター", desc: "歩掛または日当たり作業量から必要人工・所要日数・班数別の工程比較バーチャートを表示。" },
+    { file: "ground-improvement-calc.html", cat: "地盤・環境", title: "薬液注入・地盤改良の改良体積＆固化材量計算機", desc: "柱状改良・表層改良・薬液注入に対応。固化材トン数・フレコン袋数・排土量を自動算出。" },
+    { file: "scaffold-fence-calc.html", cat: "仮設・重機・土留め", title: "単管足場・仮囲い（万能塀）部材数量計算機", desc: "延長・高さから建地・布材・パネル・クランプ等の概算数量と運搬重量を即算出。" },
+    { file: "construction-cost-calc.html", cat: "工程・積算・換算", title: "直接工事費・共通仮設費・諸経費の逆算電卓", desc: "請負金額からの逆算／積み上げに対応。諸経費内訳と目標粗利率からの実行予算を可視化。" }
+  ];
+
+  const CATEGORIES = ["すべて", "土工・舗装", "コンクリート・鉄筋", "仮設・重機・土留め", "地盤・環境", "安全衛生", "工程・積算・換算"];
+  let activeCategory = "すべて";
+
+  function renderTabs() {
+    const tabsEl = document.getElementById("categoryTabs");
+    tabsEl.innerHTML = CATEGORIES.map(cat => {
+      const count = cat === "すべて" ? TOOLS.length : TOOLS.filter(t => t.cat === cat).length;
+      const activeClass = cat === activeCategory ? "active" : "";
+      return `<button type="button" class="tab-btn ${activeClass}" onclick="selectCategory('${cat}')">${cat} (${count})</button>`;
+    }).join("");
+  }
+
+  function selectCategory(cat) {
+    activeCategory = cat;
+    renderTabs();
+    renderTools();
+  }
+
+  function clearSearch() {
+    document.getElementById("searchInput").value = "";
+    renderTools();
+  }
+
+  function renderTools() {
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const filtered = TOOLS.filter(t => {
+      const matchCat = activeCategory === "すべて" || t.cat === activeCategory;
+      const matchQ = !q || t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+
+    document.getElementById("countInfo").textContent = `表示中：${filtered.length}件 / 全${TOOLS.length}件`;
+    const gridEl = document.getElementById("toolsGrid");
+
+    if (filtered.length === 0) {
+      gridEl.innerHTML = `<div class="empty-msg">該当するツールが見つかりませんでした。別のキーワードをお試しください。</div>`;
+      return;
+    }
+
+    gridEl.innerHTML = filtered.map(t => `
+      <div class="tool-card">
+        <div>
+          <span class="tool-cat">${t.cat}</span>
+          <h3 class="tool-title">${t.title}</h3>
+          <p class="tool-desc">${t.desc}</p>
+        </div>
+        <a href="${t.file}" class="tool-link">ツールを開く →</a>
+      </div>
+    `).join("");
+  }
+
+  renderTabs();
+  renderTools();
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

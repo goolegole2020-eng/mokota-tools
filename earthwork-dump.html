@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>土量換算＆ダンプ台数計算機（普通・ADT・RDT）｜建設施工計画・土工管理ツール</title>
+  <meta name="description" content="地山・ほぐし・締固め土量の相互換算と、普通ダンプ・アーティキュレートダンプ(ADT)・リジット重ダンプ(RDT)の台数を自動計算。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      margin-top: 6px;
+      background: var(--primary-light);
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・土工管理サポート</span>
+  <h1>土量換算＆ダンプ台数計算機</h1>
+  <p>土質別L/C値と普通ダンプ・ADT・RDTプリセットで必要台数と回転数を即時算出</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 土量・土質条件の入力</h2>
+    <div class="grid-2">
+      <div>
+        <div class="form-group">
+          <label for="baseType">基準となる土量の種類</label>
+          <select id="baseType" onchange="calculate()">
+            <option value="bank" selected>地山土量 (V)</option>
+            <option value="loose">ほぐし土量 (V × L)</option>
+            <option value="compacted">締固め土量 (V × C)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="baseVol">土量 (m³)</label>
+          <input type="number" id="baseVol" value="1000" min="1" step="10" oninput="calculate()">
+        </div>
+      </div>
+      <div>
+        <div class="form-group">
+          <label>土質プリセット（L値 / C値）</label>
+          <div class="preset-btns" id="soilPresets">
+            <button type="button" class="preset-btn active" onclick="setSoil(1.25,0.90,this)">砂質土・礫</button>
+            <button type="button" class="preset-btn" onclick="setSoil(1.30,0.90,this)">普通土・粘性土</button>
+            <button type="button" class="preset-btn" onclick="setSoil(1.35,0.85,this)">関東ローム</button>
+            <button type="button" class="preset-btn" onclick="setSoil(1.40,1.05,this)">軟岩</button>
+            <button type="button" class="preset-btn" onclick="setSoil(1.65,1.25,this)">硬岩・岩ズリ</button>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:8px;">
+          <div class="form-group"><label for="lVal">ほぐし率 L</label><input type="number" id="lVal" value="1.25" step="0.05" min="0.5" oninput="calculate()"></div>
+          <div class="form-group"><label for="cVal">締固め率 C</label><input type="number" id="cVal" value="0.90" step="0.05" min="0.5" oninput="calculate()"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. ダンプトラック（普通・ADT・RDT）設定</h2>
+    <div class="form-group">
+      <label for="dumpType">ダンプ機種プリセット</label>
+      <select id="dumpType" onchange="onDumpSelect()">
+        <option value="2t">普通ダンプ 2t車（約1.3 m³ / 積載）</option>
+        <option value="4t">普通ダンプ 4t車（約2.5 m³ / 積載）</option>
+        <option value="10t" selected>普通ダンプ 10t車（約5.5 m³ / 積載）</option>
+        <option value="adt20">ADT 20t級（アーティキュレート 約12.0 m³）</option>
+        <option value="adt30">ADT 30t級（アーティキュレート 約17.5 m³）</option>
+        <option value="adt40">ADT 40t級（アーティキュレート 約23.0 m³）</option>
+        <option value="rdt32">RDT 32t級（リジット重ダンプ 約20.0 m³）</option>
+        <option value="rdt45">RDT 45t級（リジット重ダンプ 約28.0 m³）</option>
+        <option value="rdt55">RDT 55t級（リジット重ダンプ 約34.0 m³）</option>
+        <option value="rdt90">RDT 90t級（超大型リジット 約55.0 m³）</option>
+      </select>
+      <div class="preset-btns">
+        <button type="button" class="preset-btn" onclick="pickDump('4t')">4t</button>
+        <button type="button" class="preset-btn active" onclick="pickDump('10t')">10t</button>
+        <button type="button" class="preset-btn" onclick="pickDump('adt30')">ADT 30t</button>
+        <button type="button" class="preset-btn" onclick="pickDump('adt40')">ADT 40t</button>
+        <button type="button" class="preset-btn" onclick="pickDump('rdt32')">RDT 32t</button>
+        <button type="button" class="preset-btn" onclick="pickDump('rdt45')">RDT 45t</button>
+        <button type="button" class="preset-btn" onclick="pickDump('rdt55')">RDT 55t</button>
+        <button type="button" class="preset-btn" onclick="pickDump('rdt90')">RDT 90t</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group"><label for="cap">実積載量（ほぐし土量 m³/台）</label><input type="number" id="cap" value="5.5" step="0.5" min="0.5" oninput="calculate()"></div>
+      <div class="form-group"><label for="cycleMin">1往復サイクル時間（分）</label><input type="number" id="cycleMin" value="30" step="5" min="5" oninput="calculate()"></div>
+      <div class="form-group"><label for="workMin">1日あたり稼働時間（分）</label><input type="number" id="workMin" value="420" step="30" min="60" oninput="calculate()"></div>
+      <div class="form-group"><label for="days">運搬日数（日）</label><input type="number" id="days" value="5" step="1" min="1" oninput="calculate()"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">3. 計算結果・土量グラフ</h2>
+    <div class="result-hero">
+      <div class="sub">必要延べ台数（ほぐし土量ベース）</div>
+      <div class="main-val" id="resTotalTrips">228 台</div>
+      <div class="sub-val" id="resDaily">1日あたり約 46 台 ／ 1日必要台数（常備）: 4 台</div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="m-label">地山土量 (V)</div><div class="m-value" id="resBank">1,000 m³</div></div>
+      <div class="metric-box"><div class="m-label">ほぐし土量 (V×L)</div><div class="m-value" id="resLoose">1,250 m³</div></div>
+      <div class="metric-box"><div class="m-label">締固め土量 (V×C)</div><div class="m-value" id="resComp">900 m³</div></div>
+    </div>
+    <div class="diagram-box"><svg id="soilSvg" width="100%" height="180" viewBox="0 0 400 180" style="max-width:400px;"></svg></div>
+    <div class="disclaimer"><strong>【免責事項】</strong>本ツールの算出値は概算参考値です。過積載防止のため、実際の土砂単位体積重量および公道走行条件（車両制限令）を確認のうえ配車計画を作成してください。</div>
+  </div>
+  <div class="card guide-section">
+    <h2 class="card-title">普通ダンプ・ADT・RDTの使い分け</h2>
+    <p><strong>普通ダンプ（2t〜10t）：</strong>公道走行・残土搬出の標準。積載量だけでなく最大積載質量による過積載規制に注意。</p>
+    <p><strong>アーティキュレートダンプ（ADT）：</strong>軟弱地盤・急勾配・悪路の場内運搬に強い全輪駆動型。</p>
+    <p><strong>リジットダンプ（RDT）：</strong>ダム・大規模造成・砕石場など整備された長距離・大土量の場内運搬向け。</p>
+    <div class="aff-box">
+      <h4>📚 土工・施工計画の関連書籍</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">道路土工指針・施工計画書作成ガイド</a>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">1級土木施工管理技士 対策テキスト</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  const DUMP_CAPS = {"2t":1.3,"4t":2.5,"10t":5.5,"adt20":12.0,"adt30":17.5,"adt40":23.0,"rdt32":20.0,"rdt45":28.0,"rdt55":34.0,"rdt90":55.0};
+  function setSoil(l, c, el) {
+    document.getElementById("lVal").value = l;
+    document.getElementById("cVal").value = c;
+    document.querySelectorAll("#soilPresets .preset-btn").forEach(b => b.classList.remove("active"));
+    el.classList.add("active");
+    calculate();
+  }
+  function onDumpSelect() {
+    const k = document.getElementById("dumpType").value;
+    document.getElementById("cap").value = DUMP_CAPS[k];
+    calculate();
+  }
+  function pickDump(k) {
+    document.getElementById("dumpType").value = k;
+    onDumpSelect();
+  }
+  function calculate() {
+    const t = document.getElementById("baseType").value;
+    const v = parseFloat(document.getElementById("baseVol").value) || 0;
+    const L = parseFloat(document.getElementById("lVal").value) || 1;
+    const C = parseFloat(document.getElementById("cVal").value) || 1;
+    const bank = t === "bank" ? v : (t === "loose" ? v / L : v / C);
+    const loose = bank * L, comp = bank * C;
+    const cap = parseFloat(document.getElementById("cap").value) || 1;
+    const cyc = parseFloat(document.getElementById("cycleMin").value) || 30;
+    const work = parseFloat(document.getElementById("workMin").value) || 420;
+    const days = parseInt(document.getElementById("days").value, 10) || 1;
+    const totalTrips = Math.ceil(loose / cap);
+    const dailyTrips = Math.ceil(totalTrips / days);
+    const rotations = Math.max(1, Math.floor(work / cyc));
+    const trucksNeeded = Math.ceil(dailyTrips / rotations);
+    document.getElementById("resBank").textContent = Math.round(bank).toLocaleString() + " m³";
+    document.getElementById("resLoose").textContent = Math.round(loose).toLocaleString() + " m³";
+    document.getElementById("resComp").textContent = Math.round(comp).toLocaleString() + " m³";
+    document.getElementById("resTotalTrips").textContent = totalTrips.toLocaleString() + " 台";
+    document.getElementById("resDaily").textContent = `1日約 ${dailyTrips} 台（${rotations}回転/日） ／ 必要保有台数: ${trucksNeeded} 台`;
+    const maxV = Math.max(bank, loose, comp, 1);
+    const hB = (bank / maxV) * 110, hL = (loose / maxV) * 110, hC = (comp / maxV) * 110;
+    document.getElementById("soilSvg").innerHTML = `
+      <rect x="40" y="${140-hB}" width="80" height="${hB}" rx="4" fill="#1e3a8a"/>
+      <rect x="160" y="${140-hL}" width="80" height="${hL}" rx="4" fill="#d97706"/>
+      <rect x="280" y="${140-hC}" width="80" height="${hC}" rx="4" fill="#059669"/>
+      <text x="80" y="${132-hB}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">${Math.round(bank)} m³</text>
+      <text x="200" y="${132-hL}" text-anchor="middle" font-size="11" font-weight="bold" fill="#b45309">${Math.round(loose)} m³</text>
+      <text x="320" y="${132-hC}" text-anchor="middle" font-size="11" font-weight="bold" fill="#059669">${Math.round(comp)} m³</text>
+      <text x="80" y="160" text-anchor="middle" font-size="12" font-weight="bold" fill="#374151">地山</text>
+      <text x="200" y="160" text-anchor="middle" font-size="12" font-weight="bold" fill="#374151">ほぐし</text>
+      <text x="320" y="160" text-anchor="middle" font-size="12" font-weight="bold" fill="#374151">締固め</text>
+    `;
+  }
+  calculate();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>

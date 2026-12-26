@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WBGT（暑さ指数）・熱中症対策アラート判定｜建設現場・安全衛生ツール</title>
+  <meta name="description" content="気温・湿度・作業環境からWBGT目安と5段階アラート、推奨休憩サイクルを即時算出。">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    header .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    header h1 { font-size: 1.25rem; margin: 4px 0; }
+    header p { font-size: 0.8rem; margin: 0; opacity: 0.9; }
+    .container { max-width: 840px; margin: 0 auto; padding: 16px; }
+    .pr-notice { font-size: 0.74rem; color: var(--muted); text-align: right; margin-bottom: 8px; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--primary);
+      border-left: 4px solid var(--primary);
+      padding-left: 10px;
+      margin: 0 0 16px 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.88rem; font-weight: bold; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,58,138,0.15);
+    }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: #e5e7eb; }
+    .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .result-hero {
+      background: var(--primary-light);
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero .sub { font-size: 0.85rem; color: var(--primary); font-weight: bold; }
+    .result-hero .main-val { font-size: 1.9rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+    .result-hero .sub-val { font-size: 0.88rem; color: #374151; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 520px) { .metrics-grid { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .metric-box .m-label { font-size: 0.78rem; color: var(--muted); }
+    .metric-box .m-value { font-size: 1.18rem; font-weight: bold; color: var(--text); margin-top: 4px; }
+    .alert-box { padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: bold; margin-bottom: 14px; }
+    .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .diagram-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 12px; }
+    .tbl th, .tbl td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: center; }
+    .tbl th { background: #f3f4f6; font-weight: bold; }
+    .add-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 6px;
+      padding: 8px 14px; font-size: 0.85rem; font-weight: bold; cursor: pointer;
+    }
+    .del-btn {
+      background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; border-radius: 4px;
+      padding: 4px 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    .disclaimer {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border-left: 3px solid #9ca3af;
+    }
+    .guide-section h3 { font-size: 0.98rem; color: var(--primary); margin: 16px 0 6px 0; }
+    .guide-section p, .guide-section li { font-size: 0.9rem; color: #374151; }
+    .aff-box {
+      border: 1px solid #fcd34d;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .aff-box h4 { margin: 0 0 8px 0; font-size: 0.92rem; color: #92400e; }
+    .aff-link {
+      display: inline-block;
+      background: #d97706;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin: 4px 6px 4px 0;
+    }
+    .aff-link:hover { background: #b45309; }
+    .back-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 20px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">建設施工計画・安全衛生サポート</span>
+  <h1>WBGT（暑さ指数）・熱中症対策アラート判定</h1>
+  <p>気温・湿度からWBGT目安と5段階アラート・休憩サイクルを自動判定</p>
+</header>
+<div class="container">
+  <div class="pr-notice">※当サイトはアフィリエイト広告および配信広告を利用しています。</div>
+  
+  <div class="card">
+    <h2 class="card-title">1. 現場環境・気温・湿度の入力</h2>
+    <div class="grid-2">
+      <div class="form-group"><label for="temp">気温 (℃)</label><input type="number" id="temp" value="32" min="10" max="45" step="0.5" oninput="calculate()"></div>
+      <div class="form-group"><label for="hum">相対湿度 (%)</label><input type="number" id="hum" value="65" min="10" max="100" step="5" oninput="calculate()"></div>
+      <div class="form-group">
+        <label for="sun">作業環境（日射補正目安）</label>
+        <select id="sun" onchange="calculate()">
+          <option value="0" selected>屋外・日向（補正 ±0℃目安）</option>
+          <option value="-2">屋外・日陰（補正 -2℃目安）</option>
+          <option value="-3">屋内・通風あり（補正 -3℃目安）</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">2. WBGT目安・熱中症アラート判定</h2>
+    <div id="wbgtAlert" class="alert-box alert-danger">🚨 危険（WBGT 31以上）：原則運動・重作業中止</div>
+    <div class="result-hero">
+      <div class="sub">WBGT（暑さ指数）推定目安</div>
+      <div class="main-val" id="resWbgt">31.8 ℃</div>
+      <div class="sub-val" id="resLevel">区分: 危険</div>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-box"><div class="m-label">推奨休憩サイクル</div><div class="m-value" id="resCycle" style="font-size:1rem;">30分作業 / 15分休憩</div></div>
+      <div class="metric-box"><div class="m-label">水分補給目安</div><div class="m-value" id="resWater" style="font-size:1rem;">20分ごとに150〜200ml</div></div>
+      <div class="metric-box"><div class="m-label">熱中症警戒目安</div><div class="m-value" id="resFlag" style="font-size:1rem;">厳重管理・交代制</div></div>
+    </div>
+    <div class="disclaimer"><strong>【免責事項】</strong>気温・湿度から算出した簡易推定値です。実際の現場では、<strong>JIS準拠の黒球付きWBGT測定器</strong>による実測値と環境省の「熱中症警戒アラート」を確認してください。</div>
+  </div>
+  <div class="card guide-section">
+    <h2 class="card-title">現場での熱中症対策5段階目安</h2>
+    <ul>
+      <li><strong>21℃未満（ほぼ安全）：</strong>適宜水分補給</li>
+      <li><strong>21〜25℃（注意）：</strong>積極的に水分補給</li>
+      <li><strong>25〜28℃（警戒）：</strong>定期的な休憩と塩分補給</li>
+      <li><strong>28〜31℃（厳重警戒）：</strong>重作業を控え、こまめな休憩・冷却</li>
+      <li><strong>31℃以上（危険）：</strong>原則作業中止・短時間交代制</li>
+    </ul>
+    <div class="aff-box">
+      <h4>📚 現場の熱中症対策アイテム</h4>
+      <a href="#" class="aff-link" target="_blank" rel="nofollow noopener">黒球付きWBGT測定器・空調ファン付ウェア</a>
+    </div>
+  </div>
+
+  <div style="text-align:center;">
+    <a href="index.html" class="back-link">← ツール一覧（トップページ）へ戻る</a>
+  </div>
+</div>
+<footer>
+  <p style="margin:0 0 4px 0;">当サイトはアフィリエイト広告（もしもアフィリエイト等）を利用して運営しています。</p>
+  <p style="margin:0;">&copy; 建設施工計画・現場計算ツール集 ／ 技術士（建設部門）監修・運営</p>
+</footer>
+<script>
+
+  function calculate() {
+    const T = parseFloat(document.getElementById("temp").value) || 30;
+    const H = parseFloat(document.getElementById("hum").value) || 60;
+    const corr = parseFloat(document.getElementById("sun").value) || 0;
+    // Simple empirical estimation based on Japanese heatstroke chart (Temp/RH)
+    const wbgt = 0.725 * T + 0.0368 * H + 0.00364 * T * H - 3.246 + corr;
+    document.getElementById("resWbgt").textContent = wbgt.toFixed(1) + " ℃";
+
+    const al = document.getElementById("wbgtAlert");
+    const lv = document.getElementById("resLevel");
+    const cy = document.getElementById("resCycle");
+    const wt = document.getElementById("resWater");
+    const fl = document.getElementById("resFlag");
+
+    if (wbgt >= 31) {
+      lv.textContent = "区分: 危険 (31以上)";
+      al.className = "alert-box alert-danger";
+      al.textContent = "🚨 危険（WBGT 31以上）：原則として重作業を中止・短時間交代制にしてください。";
+      cy.textContent = "20〜30分作業 / 15分休憩";
+      wt.textContent = "15〜20分ごとに補給";
+      fl.textContent = "作業中止検討・厳重監視";
+    } else if (wbgt >= 28) {
+      lv.textContent = "区分: 厳重警戒 (28〜31未満)";
+      al.className = "alert-box alert-danger";
+      al.textContent = "⚠️ 厳重警戒（WBGT 28以上）：激しい作業は避け、積極的に休憩・身体冷却を実施。";
+      cy.textContent = "40〜45分作業 / 15分休憩";
+      wt.textContent = "20〜30分ごとに補給";
+      fl.textContent = "塩分＋水分・冷却徹底";
+    } else if (wbgt >= 25) {
+      lv.textContent = "区分: 警戒 (25〜28未満)";
+      al.className = "alert-box alert-warn";
+      al.textContent = "⚠️ 警戒（WBGT 25以上）：定期的に休憩を取り、水分・塩分を補給してください。";
+      cy.textContent = "60分作業 / 10〜15分休憩";
+      wt.textContent = "30分ごとに補給";
+      fl.textContent = "定期休憩・体調確認";
+    } else if (wbgt >= 21) {
+      lv.textContent = "区分: 注意 (21〜25未満)";
+      al.className = "alert-box alert-ok";
+      al.textContent = "✅ 注意（WBGT 21以上）：こまめな水分補給を心がけてください。";
+      cy.textContent = "通常サイクル";
+      wt.textContent = "適宜水分補給";
+      fl.textContent = "予防声かけ";
+    } else {
+      lv.textContent = "区分: ほぼ安全 (21未満)";
+      al.className = "alert-box alert-ok";
+      al.textContent = "✅ ほぼ安全（WBGT 21未満）：通常の熱中症予防を継続してください。";
+      cy.textContent = "通常サイクル";
+      wt.textContent = "適宜水分補給";
+      fl.textContent = "通常管理";
+    }
+  }
+  calculate();
+
+</script>
+<script async src="https://adm.shinobi.jp/st/auto.js" data-admax-id="24b93abac90d6090e3a4bfcb8f17ada9"></script>
+</body>
+</html>
