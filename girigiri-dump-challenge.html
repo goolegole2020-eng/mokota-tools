@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>ギリギリ積込！ダンプチャレンジ</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: rgba(15, 23, 42, 0.88);
+    --border: rgba(148, 163, 184, 0.32);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #facc15;
+    --amber: #f59e0b;
+    --green: #22c55e;
+    --red: #ef4444;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #020617;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif;
+    touch-action: none;
+  }
+  .app {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 220px;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* Compact Top HUD */
+  .top-hud {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    z-index: 12;
+    pointer-events: none;
+    flex-wrap: nowrap;
+  }
+  .pill {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 12px;
+    padding: 5px 9px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34);
+    pointer-events: auto;
+    min-width: 0;
+  }
+  .veh-col {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+    min-width: 0;
+  }
+  .veh-main {
+    font-size: 11px;
+    font-weight: 900;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .veh-sub {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #cbd5e1;
+    white-space: nowrap;
+  }
+  .soil-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    flex-shrink: 0;
+  }
+  .lives {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .life-helmet {
+    width: 15px;
+    height: 13px;
+    border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+    border: 1.5px solid #713f12;
+    position: relative;
+    box-shadow: 0 0 6px rgba(250, 204, 21, 0.55);
+    transition: transform 0.2s, opacity 0.2s;
+  }
+  .life-helmet::after {
+    content: "";
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    bottom: -1px;
+    height: 3px;
+    background: #ca8a04;
+    border-radius: 2px;
+  }
+  .life-helmet.lost {
+    opacity: 0.22;
+    background: #475569;
+    border-color: #1e293b;
+    box-shadow: none;
+    transform: scale(0.75);
+  }
+  .sc-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.05;
+  }
+  .sc-lbl { font-size: 7.5px; font-weight: 800; color: var(--muted); letter-spacing: 0.04em; }
+  .sc-val { font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; }
+  .sc-val.gold { color: var(--gold); }
+  .mute-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(30, 41, 59, 0.94);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .mute-btn.muted { opacity: 0.45; }
+  .fs-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(30, 41, 59, 0.94);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .fs-btn.active {
+    background: rgba(250, 204, 21, 0.22);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  body.is-fullscreen { overflow: hidden; }
+  .app.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    width: 100dvw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    z-index: 9999;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+  .app.is-fullscreen .ad-slot { display: none; }
+
+  /* Floating Load Gauge Bar */
+  .gauge-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    width: min(360px, calc(100% - 20px));
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid rgba(148, 163, 184, 0.36);
+    border-radius: 12px;
+    padding: 5px 10px 7px;
+    z-index: 11;
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .gauge-bar.over-flash {
+    border-color: var(--red);
+    animation: gaugePulse 0.25s ease-in-out infinite alternate;
+  }
+  @keyframes gaugePulse {
+    from { box-shadow: 0 0 6px rgba(239, 68, 68, 0.35); }
+    to { box-shadow: 0 0 18px rgba(239, 68, 68, 0.9); }
+  }
+  .gauge-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+    margin-bottom: 3px;
+  }
+  .gauge-pct {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px;
+    font-weight: 900;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  .gauge-pct.gold { color: var(--gold); text-shadow: 0 0 8px rgba(250, 204, 21, 0.65); }
+  .gauge-pct.over { color: #f87171; }
+  .meter {
+    position: relative;
+    height: 11px;
+    border-radius: 999px;
+    background: #1e293b;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+  .m-gold {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 82.61%;
+    width: 4.35%;
+    background: rgba(250, 204, 21, 0.62);
+  }
+  .m-over {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 86.96%;
+    right: 0;
+    background: rgba(239, 68, 68, 0.45);
+  }
+  .m-fill {
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8 0%, #22c55e 74%, #facc15 100%);
+    border-radius: 999px 0 0 999px;
+  }
+  .m-fill.gold { background: linear-gradient(90deg, #fde047 0%, #f59e0b 100%); }
+  .m-fill.over { background: linear-gradient(90deg, #f97316 0%, #ef4444 100%); }
+  .m-line {
+    position: absolute;
+    top: -1px; bottom: -1px;
+    left: 86.96%;
+    width: 2.5px;
+    background: #fff;
+    box-shadow: 0 0 6px #fff;
+  }
+
+  /* READY Title Overlay */
+  .ready-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 58px 16px 66px;
+    z-index: 14;
+    pointer-events: none;
+  }
+  .ready-overlay.hidden { display: none; }
+  .title-box {
+    text-align: center;
+    background: rgba(15, 23, 42, 0.90);
+    border: 2.5px solid var(--gold);
+    border-radius: 16px;
+    padding: 10px 18px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .title-sub {
+    display: inline-block;
+    background: var(--gold);
+    color: #0f172a;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+  .title-box h1 {
+    margin: 0;
+    font-size: clamp(20px, 5.2vw, 27px);
+    line-height: 1.2;
+    font-weight: 900;
+  }
+  .title-box h1 span { color: var(--gold); }
+  .title-best {
+    margin-top: 4px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+  }
+  .start-btn {
+    pointer-events: auto;
+    width: min(240px, 78vw);
+    padding: 13px 18px;
+    border: 3px solid #78350f;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+    color: #0f172a;
+    font-size: 19px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #78350f, 0 12px 24px rgba(0, 0, 0, 0.45);
+  }
+  .start-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #78350f; }
+
+  /* Result Card */
+  .result-card {
+    position: absolute;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.92);
+    width: min(330px, calc(100% - 22px));
+    background: rgba(15, 23, 42, 0.95);
+    border: 2.5px solid var(--gold);
+    border-radius: 16px;
+    padding: 10px 14px 12px;
+    text-align: center;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 1.35, 0.4, 1);
+    z-index: 16;
+  }
+  .result-card.show { opacity: 1; transform: translateX(-50%) scale(1); pointer-events: auto; }
+  .result-card.over { border-color: var(--red); }
+  .result-card.safe { border-color: #38bdf8; }
+  .res-stamp { font-size: 22px; font-weight: 900; line-height: 1.15; }
+  .res-pct { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 32px; font-weight: 900; color: #fff; line-height: 1.1; }
+  .res-meta { font-size: 11px; font-weight: 700; color: #cbd5e1; margin: 2px 0 8px; }
+  .res-stats {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 8px;
+    background: rgba(2, 6, 23, 0.55);
+    border-radius: 8px;
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+  }
+  .res-stats .pts { color: var(--gold); }
+  .res-stats .cmb { color: #4ade80; }
+  .res-actions { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; }
+  .res-actions.single { grid-template-columns: 1fr; }
+  .btn-next, .btn-retry {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .btn-next { background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%); color: #0f172a; box-shadow: 0 3px 0 #92400e; }
+  .btn-retry { background: #334155; color: #f8fafc; border: 1px solid #475569; box-shadow: 0 3px 0 #1e293b; }
+
+  .alarm-flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, transparent 40%, rgba(239, 68, 68, 0.55) 100%);
+    opacity: 0;
+    z-index: 9;
+  }
+  .alarm-flash.active { animation: alarmPulse 0.24s ease-in-out 4; }
+  @keyframes alarmPulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+  /* Action Button area separated from ad slot by 16px safe margin */
+  .controls {
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #162032 0%, #0f172a 100%);
+    border-top: 2px solid #334155;
+    padding: 10px 14px 16px;
+    z-index: 12;
+  }
+  .hold-btn {
+    width: 100%;
+    height: 60px;
+    border-radius: 16px;
+    border: 3px solid #78350f;
+    background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+    color: #0f172a;
+    font-weight: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #78350f, inset 0 2px 0 rgba(255, 255, 255, 0.55);
+    touch-action: none;
+  }
+  .hold-btn .main-txt { font-size: 18px; line-height: 1.1; }
+  .hold-btn .sub-txt { font-size: 10px; font-weight: 800; color: #451a03; }
+  .hold-btn.pressing {
+    transform: translateY(4px);
+    background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+    border-color: #7c2d12;
+    color: #fff;
+    box-shadow: 0 1px 0 #7c2d12;
+  }
+  .hold-btn.pressing .sub-txt { color: #ffedd5; }
+  .hold-btn.locked { opacity: 0.45; pointer-events: none; }
+
+  /* Bottom NinjaAdMax Banner Slot - Pattern B (60px fixed bottom band, 320x50 banner) */
+  .ad-slot {
+    flex-shrink: 0;
+    min-height: 60px;
+    height: 60px;
+    padding: 5px 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    border-top: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    z-index: 12;
+  }
+  .ad-box {
+    width: min(320px, 100%);
+    min-height: 50px;
+    flex-shrink: 0;
+    display: block;
+    text-align: center;
+    line-height: 0;
+    overflow: hidden;
+    touch-action: manipulation;
+    pointer-events: auto;
+  }
+  .ad-box > iframe,
+  .ad-box > div {
+    margin: 0 auto;
+  }
+
+  /* Landscape compact tweaks */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .controls { padding: 6px 14px 16px; }
+    .hold-btn { height: 46px; }
+    .hold-btn .main-txt { font-size: 15px; }
+    .hold-btn .sub-txt { display: none; }
+    .ad-slot { min-height: 50px; height: 50px; padding: 0; }
+    .ready-overlay { padding: 48px 16px 54px; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <main class="stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <header class="top-hud">
+      <div class="pill">
+        <div class="veh-col">
+          <span class="veh-main" id="hudVehMain">10tダンプ × 0.25m³級BH</span>
+          <span class="veh-sub">
+            <span id="hudMaxT">最大 10.0t</span>・<span class="soil-dot" id="hudSoilDot"></span><span id="hudSoilName">砕石 40°</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="pill lives" id="hudLives" aria-label="ライフ">
+        <span class="life-helmet"></span>
+        <span class="life-helmet"></span>
+        <span class="life-helmet"></span>
+      </div>
+
+      <div class="pill" style="gap:7px;padding:4px 8px;">
+        <div class="sc-col">
+          <span class="sc-lbl">R</span>
+          <span class="sc-val" id="hudRound">1</span>
+        </div>
+        <div class="sc-col">
+          <span class="sc-lbl">SCORE</span>
+          <span class="sc-val gold" id="hudScore">0</span>
+        </div>
+        <div class="sc-col">
+          <span class="sc-lbl">BEST</span>
+          <span class="sc-val" id="hudBest">0</span>
+        </div>
+        <button class="fs-btn" id="btnFs" type="button" aria-label="全画面切替" aria-pressed="false" title="全画面表示に切替">⛶</button>
+        <button class="mute-btn" id="btnMute" type="button" aria-label="サウンド切替">♪</button>
+      </div>
+    </header>
+
+    <div class="gauge-bar" id="gaugeBar">
+      <div class="gauge-top">
+        <span id="gaugeLabel">積載率（95〜100%でピタリ賞！）</span>
+        <span class="gauge-pct" id="gaugePct">0.0%</span>
+      </div>
+      <div class="meter">
+        <div class="m-gold"></div>
+        <div class="m-over"></div>
+        <div class="m-fill" id="mFill"></div>
+        <div class="m-line"></div>
+      </div>
+    </div>
+
+    <div class="alarm-flash" id="alarmFlash"></div>
+
+    <div class="ready-overlay" id="readyOverlay">
+      <div class="title-box">
+        <div class="title-sub">建設・土工ミニゲーム</div>
+        <h1>ギリギリ積込！<br><span>ダンプチャレンジ</span></h1>
+        <div class="title-best" id="titleBest">BEST: 0 pt / ピタリ累計: 0回</div>
+      </div>
+      <button class="start-btn" id="startBtn" type="button">スタート</button>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="res-stamp" id="resStamp">ピタリ賞！</div>
+      <div class="res-pct" id="resPct">97.4%</div>
+      <div class="res-meta" id="resMeta">9.74t / 10.0t ・ 砕石</div>
+      <div class="res-stats" id="resStats">
+        <span class="pts" id="resPts">+1,000pt</span>
+        <span class="cmb" id="resCmb">コンボ 1</span>
+      </div>
+      <div class="res-actions" id="resActions">
+        <button class="btn-next" id="btnNext" type="button">次へ</button>
+        <button class="btn-retry" id="btnRetry" type="button">もう一度</button>
+      </div>
+    </div>
+  </main>
+
+  <section class="controls">
+    <button class="hold-btn" id="holdBtn" type="button">
+      <span class="main-txt" id="holdBtnMain">長押しで積込！</span>
+      <small class="sub-txt" id="holdBtnSub">画面長押し / ボタン長押し / スペースキー</small>
+    </button>
+  </section>
+
+  <footer class="ad-slot" id="adSlot" aria-label="広告スペース">
+    <div class="ad-box" id="admaxBannerSlot">
+      <!-- admax -->
+      <script src="https://adm.shinobi.jp/s/0fe6014fa0c774f5b3f2b35298fec30a"></script>
+      <!-- admax -->
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const VEHICLES = [
+    { id: '2t',    name: '2tダンプ',  maxT: 2.0,  type: 'std', cab: '#f8fafc', cabDark: '#cbd5e1', bed: '#1d4ed8', bedDark: '#1e3a8a', bedTrim: '#60a5fa', bedLen: 120, bedH: 38, cabW: 52, cabH: 50, wheelR: 15, axles: [0.22, 0.80], scoops: 3.1, fillEdge: 0.90, crownScale: 0.35, exClass: '0.25m³級', exTier: 'small',  exScale: 0.86, exMain: '#f97316', exShade: '#c2410c', exHi: '#fdba74', exTrim: '#1e293b' },
+    { id: '4t',    name: '4tダンプ',  maxT: 4.0,  type: 'std', cab: '#e2e8f0', cabDark: '#94a3b8', bed: '#0369a1', bedDark: '#0c4a6e', bedTrim: '#38bdf8', bedLen: 136, bedH: 42, cabW: 56, cabH: 54, wheelR: 16, axles: [0.22, 0.81], scoops: 3.4, fillEdge: 0.90, crownScale: 0.38, exClass: '0.25m³級', exTier: 'small',  exScale: 0.94, exMain: '#eab308', exShade: '#a16207', exHi: '#fef08a', exTrim: '#0f172a' },
+    { id: '10t',   name: '10tダンプ', maxT: 10.0, type: 'std', cab: '#f1f5f9', cabDark: '#94a3b8', bed: '#1e3a5f', bedDark: '#0f1f33', bedTrim: '#94a3b8', bedLen: 158, bedH: 46, cabW: 60, cabH: 58, wheelR: 17, axles: [0.15, 0.36, 0.84], scoops: 3.8, fillEdge: 0.90, crownScale: 0.42, exClass: '0.25m³級', exTier: 'small',  exScale: 1.00, exMain: '#f97316', exShade: '#c2410c', exHi: '#fed7aa', exTrim: '#111827' },
+    { id: 'adt20', name: 'ADT 20t',   maxT: 20.0, type: 'adt', cab: '#eab308', cabDark: '#a16207', bed: '#ca8a04', bedDark: '#713f12', bedTrim: '#fde047', bedLen: 148, bedH: 46, cabW: 70, cabH: 54, wheelR: 21, axles: [0.15, 0.40, 0.83], scoops: 4.1, fillEdge: 0.88, crownScale: 0.78, exClass: '0.8m³級',  exTier: 'medium', exScale: 1.06, exMain: '#eab308', exShade: '#a16207', exHi: '#fef08a', exTrim: '#0f172a' },
+    { id: 'adt30', name: 'ADT 30t',   maxT: 30.0, type: 'adt', cab: '#d9930c', cabDark: '#854d0e', bed: '#3f4752', bedDark: '#1f242c', bedTrim: '#facc15', bedLen: 154, bedH: 50, cabW: 72, cabH: 56, wheelR: 22, axles: [0.15, 0.40, 0.83], scoops: 4.4, fillEdge: 0.88, crownScale: 0.82, exClass: '1.1m³級',  exTier: 'medium', exScale: 1.12, exMain: '#f59e0b', exShade: '#b45309', exHi: '#fde68a', exTrim: '#111827' },
+    { id: 'adt40', name: 'ADT 40t',   maxT: 40.0, type: 'adt', cab: '#eab308', cabDark: '#a16207', bed: '#b45309', bedDark: '#78350f', bedTrim: '#fde047', bedLen: 160, bedH: 52, cabW: 74, cabH: 58, wheelR: 23, axles: [0.15, 0.40, 0.84], scoops: 4.6, fillEdge: 0.88, crownScale: 0.86, exClass: '1.4m³級',  exTier: 'medium', exScale: 1.18, exMain: '#ea580c', exShade: '#9a3412', exHi: '#fdba74', exTrim: '#0f172a' },
+    { id: 'rdt32', name: 'RDT 32t',   maxT: 32.0, type: 'rdt', cab: '#eab308', cabDark: '#a16207', bed: '#ca8a04', bedDark: '#713f12', bedTrim: '#fef08a', bedLen: 146, bedH: 54, cabW: 64, cabH: 60, wheelR: 25, axles: [0.22, 0.78], scoops: 4.3, fillEdge: 0.86, crownScale: 0.96, exClass: '3.0m³級',  exTier: 'giant',  exScale: 1.22, exMain: '#f59e0b', exShade: '#b45309', exHi: '#fef08a', exTrim: '#0f172a' },
+    { id: 'rdt45', name: 'RDT 45t',   maxT: 45.0, type: 'rdt', cab: '#e4a610', cabDark: '#854d0e', bed: '#c2850c', bedDark: '#713f12', bedTrim: '#fde047', bedLen: 152, bedH: 58, cabW: 66, cabH: 63, wheelR: 27, axles: [0.22, 0.79], scoops: 4.6, fillEdge: 0.86, crownScale: 1.00, exClass: '4.0m³級',  exTier: 'giant',  exScale: 1.27, exMain: '#eab308', exShade: '#a16207', exHi: '#fef08a', exTrim: '#111827' },
+    { id: 'rdt55', name: 'RDT 55t',   maxT: 55.0, type: 'rdt', cab: '#d9930c', cabDark: '#854d0e', bed: '#b87606', bedDark: '#713f12', bedTrim: '#facc15', bedLen: 158, bedH: 60, cabW: 68, cabH: 65, wheelR: 28, axles: [0.22, 0.79], scoops: 4.8, fillEdge: 0.86, crownScale: 1.04, exClass: '4.8m³級',  exTier: 'giant',  exScale: 1.32, exMain: '#f97316', exShade: '#c2410c', exHi: '#fed7aa', exTrim: '#0f172a' },
+    { id: 'rdt90', name: 'RDT 90t',   maxT: 90.0, type: 'rdt', cab: '#df9e10', cabDark: '#78350f', bed: '#a16207', bedDark: '#451a03', bedTrim: '#fde047', bedLen: 164, bedH: 64, cabW: 72, cabH: 68, wheelR: 30, axles: [0.22, 0.80], scoops: 5.0, fillEdge: 0.86, crownScale: 1.08, exClass: '5.5m³級',  exTier: 'giant',  exScale: 1.36, exMain: '#dc2626', exShade: '#991b1b', exHi: '#fca5a5', exTrim: '#0f172a' }
+  ];
+
+  const SOILS = [
+    { id: 'sand',   name: '砂質土',       reposeDeg: 29, crownFactor: 0.16, volScale: 0.96, base: '#d8b372', dark: '#a37e42', light: '#f0d8a8', isPoly: false, minR: 2.2, maxR: 3.4, emitPerSec: 44, shock: 0.35 },
+    { id: 'clay',   name: '粘性土',       reposeDeg: 37, crownFactor: 0.24, volScale: 0.97, base: '#8e5a3c', dark: '#5e3823', light: '#bc8564', isPoly: false, minR: 3.0, maxR: 4.6, emitPerSec: 34, shock: 0.72 },
+    { id: 'gravel', name: '砕石',         reposeDeg: 40, crownFactor: 0.30, volScale: 0.93, base: '#7b848e', dark: '#4a525c', light: '#b5bec8', isPoly: true,  minR: 3.4, maxR: 5.4, emitPerSec: 28, shock: 1.15 },
+    { id: 'rock',   name: '硬岩・岩ズリ', reposeDeg: 44, crownFactor: 0.36, volScale: 0.90, base: '#575f68', dark: '#2d333b', light: '#9aa3ad', isPoly: true,  minR: 4.6, maxR: 7.2, emitPerSec: 20, shock: 1.90 }
+  ];
+
+  const SaveStore = (function () {
+    const DB_NAME = 'DumpChallengeDB_v7';
+    const STORE = 'stats';
+    const KEY = 'player';
+    const DEFAULTS = { highScore: 0, totalPerfects: 0, bestCombo: 0, playCount: 0, muted: false };
+    let db = null;
+    let mem = Object.assign({}, DEFAULTS);
+
+    function openDB() {
+      return new Promise(function (resolve) {
+        if (!window.indexedDB) { resolve(); return; }
+        try {
+          const req = window.indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = function (e) {
+            const d = e.target.result;
+            if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
+          };
+          req.onsuccess = function (e) { db = e.target.result; resolve(); };
+          req.onerror = function () { resolve(); };
+        } catch (e) { resolve(); }
+      });
+    }
+    async function load() {
+      await openDB();
+      if (db) {
+        const res = await new Promise(function (resolve) {
+          try {
+            const tx = db.transaction(STORE, 'readonly');
+            const req = tx.objectStore(STORE).get(KEY);
+            req.onsuccess = function () { resolve(req.result || null); };
+            req.onerror = function () { resolve(null); };
+          } catch (e) { resolve(null); }
+        });
+        if (res) { mem = Object.assign({}, DEFAULTS, res); return Object.assign({}, mem); }
+      }
+      try {
+        const raw = window.localStorage.getItem('DumpChallengeLS_v7');
+        if (raw) mem = Object.assign({}, DEFAULTS, JSON.parse(raw));
+      } catch (e) {}
+      return Object.assign({}, mem);
+    }
+    function save(data) {
+      mem = Object.assign({}, DEFAULTS, data);
+      if (db) {
+        try { db.transaction(STORE, 'readwrite').objectStore(STORE).put(mem, KEY); } catch (e) {}
+      }
+      try { window.localStorage.setItem('DumpChallengeLS_v7', JSON.stringify(mem)); } catch (e) {}
+    }
+    return { load: load, save: save };
+  })();
+
+  const AudioFX = (function () {
+    let ctx = null, muted = false, noiseBuf = null;
+    let engineOsc = null, engineGain = null;
+    let hissGain = null, hissFilter = null;
+    let warnCooldown = 0;
+
+    function unlock() {
+      if (muted) return;
+      try {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          ctx = new AC();
+          const len = ctx.sampleRate * 2;
+          noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const d = noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (ctx.state === 'suspended' && ctx.resume) {
+          const p = ctx.resume();
+          if (p && p.catch) p.catch(function () {});
+        }
+        if (!engineGain && ctx) {
+          engineOsc = ctx.createOscillator();
+          engineOsc.type = 'sawtooth';
+          engineOsc.frequency.value = 46;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 140;
+          engineGain = ctx.createGain();
+          engineGain.gain.value = 0;
+          engineOsc.connect(lp);
+          lp.connect(engineGain);
+          engineGain.connect(ctx.destination);
+          engineOsc.start();
+        }
+        if (!hissGain && ctx && noiseBuf) {
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuf;
+          src.loop = true;
+          hissFilter = ctx.createBiquadFilter();
+          hissFilter.type = 'bandpass';
+          hissFilter.frequency.value = 1400;
+          hissFilter.Q.value = 1.6;
+          hissGain = ctx.createGain();
+          hissGain.gain.value = 0;
+          src.connect(hissFilter);
+          hissFilter.connect(hissGain);
+          hissGain.connect(ctx.destination);
+          src.start();
+        }
+      } catch (e) {}
+    }
+
+    function setMuted(m) {
+      muted = !!m;
+      if (muted && ctx) {
+        try {
+          if (engineGain) engineGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+          if (hissGain) hissGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+        } catch (e) {}
+      }
+    }
+
+    function updateMachine(active, phase, pct, dt) {
+      if (warnCooldown > 0) warnCooldown = Math.max(0, warnCooldown - dt);
+      if (!ctx || muted) return;
+      try {
+        const now = ctx.currentTime;
+        if (engineGain && engineOsc) {
+          const eg = active ? 0.042 : 0.012;
+          const ef = !active ? 43 : (phase === 'LIFT' ? 76 : phase === 'REACH' ? 84 : phase === 'DIG' ? 66 : phase === 'DUMP' ? 58 : 62);
+          engineGain.gain.setTargetAtTime(eg, now, 0.06);
+          engineOsc.frequency.setTargetAtTime(ef, now, 0.06);
+        }
+        if (hissGain && hissFilter) {
+          const moving = active && (phase === 'LIFT' || phase === 'REACH' || phase === 'RETURN' || phase === 'DIG');
+          hissGain.gain.setTargetAtTime(moving ? 0.016 : 0, now, 0.05);
+          hissFilter.frequency.setTargetAtTime(phase === 'LIFT' ? 1850 : 1200, now, 0.06);
+        }
+        if (active && pct >= 92 && pct <= 100 && warnCooldown <= 0) {
+          tone(pct >= 95 ? 1180 : 880, 0, 0.05, 'sine', 0.035);
+          warnCooldown = pct >= 96 ? 0.14 : 0.24;
+        }
+      } catch (e) {}
+    }
+
+    function playDig() {
+      if (!ctx || muted || !noiseBuf) return;
+      try {
+        const now = ctx.currentTime;
+        const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(340, now); f.frequency.linearRampToValueAtTime(840, now + 0.16);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.045, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        src.connect(f); f.connect(g); g.connect(ctx.destination);
+        src.start(now); src.stop(now + 0.2);
+      } catch (e) {}
+    }
+
+    function playImpact(soilId) {
+      if (!ctx || muted) return;
+      try {
+        const now = ctx.currentTime;
+        if (soilId === 'sand' && noiseBuf) {
+          const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+          const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1650;
+          const g = ctx.createGain(); g.gain.setValueAtTime(0.02, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          src.connect(f); f.connect(g); g.connect(ctx.destination);
+          src.start(now); src.stop(now + 0.055);
+        } else {
+          const osc = ctx.createOscillator(); const g = ctx.createGain();
+          if (soilId === 'rock') {
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(82 + Math.random() * 24, now); osc.frequency.exponentialRampToValueAtTime(32, now + 0.15);
+            g.gain.setValueAtTime(0.11, now);
+          } else {
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(185 + Math.random() * 110, now); osc.frequency.exponentialRampToValueAtTime(75, now + 0.06);
+            g.gain.setValueAtTime(0.045, now);
+          }
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.16);
+        }
+      } catch (e) {}
+    }
+
+    function tone(freq, delay, dur, type, vol) {
+      if (!ctx || muted) return;
+      try {
+        const now = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator(); const g = ctx.createGain();
+        osc.type = type || 'triangle'; osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(vol || 0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      } catch (e) {}
+    }
+
+    return {
+      unlock, setMuted, updateMachine, playDig, playImpact,
+      playTick: () => tone(520, 0, 0.045, 'sine', 0.05),
+      playPerfect: () => {
+        tone(523.25, 0, 0.12, 'triangle', 0.12);
+        tone(659.25, 0.08, 0.12, 'triangle', 0.12);
+        tone(783.99, 0.16, 0.16, 'triangle', 0.13);
+        tone(1046.5, 0.25, 0.34, 'sine', 0.14);
+      },
+      playSafe: () => { tone(440, 0, 0.12, 'sine', 0.09); tone(554.37, 0.08, 0.18, 'sine', 0.09); },
+      playOverload: () => {
+        for (let i = 0; i < 3; i++) {
+          tone(210, i * 0.18, 0.13, 'sawtooth', 0.10);
+          tone(148, i * 0.18 + 0.05, 0.11, 'square', 0.06);
+        }
+      },
+      playHorn: () => {
+        tone(233, 0, 0.11, 'sawtooth', 0.036);
+        tone(293, 0, 0.11, 'sawtooth', 0.03);
+        tone(233, 0.14, 0.20, 'sawtooth', 0.036);
+        tone(293, 0.14, 0.20, 'sawtooth', 0.03);
+      }
+    };
+  })();
+
+  const POSES = {
+    IDLE:     { boom: -0.92, stick: 1.56, bucket: 0.45,  fill: 0.0,  slew: 0.0  },
+    DIG_IN:   { boom: -0.22, stick: 2.28, bucket: 0.25,  fill: 0.1,  slew: -0.65 },
+    DIG_CURL: { boom: -0.45, stick: 1.98, bucket: -0.92, fill: 1.0,  slew: -0.55 },
+    LIFT:     { boom: -1.08, stick: 1.62, bucket: -0.78, fill: 1.0,  slew: -0.15 },
+    REACH:    { boom: -0.48, stick: 0.42, bucket: -0.56, fill: 1.0,  slew: 0.0  },
+    DUMP:     { boom: -0.42, stick: 0.36, bucket: 0.96,  fill: 0.0,  slew: 0.0  },
+    RETURN:   { boom: -0.98, stick: 1.50, bucket: 0.30,  fill: 0.0,  slew: -0.35 }
+  };
+
+  function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerpPose(a, b, t) {
+    const e = easeInOutCubic(Math.max(0, Math.min(1, t)));
+    return {
+      boom:   lerp(a.boom, b.boom, e),
+      stick:  lerp(a.stick, b.stick, e),
+      bucket: lerp(a.bucket, b.bucket, e),
+      fill:   lerp(a.fill, b.fill, e),
+      slew:   lerp(a.slew, b.slew, e)
+    };
+  }
+
+  const el = {
+    stageWrap: document.getElementById('stageWrap'),
+    canvas: document.getElementById('gameCanvas'),
+    hudVehMain: document.getElementById('hudVehMain'),
+    hudMaxT: document.getElementById('hudMaxT'),
+    hudSoilDot: document.getElementById('hudSoilDot'),
+    hudSoilName: document.getElementById('hudSoilName'),
+    hudLives: document.getElementById('hudLives'),
+    hudRound: document.getElementById('hudRound'),
+    hudScore: document.getElementById('hudScore'),
+    hudBest: document.getElementById('hudBest'),
+    appRoot: document.getElementById('appRoot'),
+    btnFs: document.getElementById('btnFs'),
+    btnMute: document.getElementById('btnMute'),
+    gaugeBar: document.getElementById('gaugeBar'),
+    gaugePct: document.getElementById('gaugePct'),
+    mFill: document.getElementById('mFill'),
+    alarmFlash: document.getElementById('alarmFlash'),
+    readyOverlay: document.getElementById('readyOverlay'),
+    titleBest: document.getElementById('titleBest'),
+    startBtn: document.getElementById('startBtn'),
+    resultCard: document.getElementById('resultCard'),
+    resStamp: document.getElementById('resStamp'),
+    resPct: document.getElementById('resPct'),
+    resMeta: document.getElementById('resMeta'),
+    resStats: document.getElementById('resStats'),
+    resActions: document.getElementById('resActions'),
+    btnNext: document.getElementById('btnNext'),
+    btnRetry: document.getElementById('btnRetry'),
+    holdBtn: document.getElementById('holdBtn'),
+    holdBtnMain: document.getElementById('holdBtnMain'),
+    holdBtnSub: document.getElementById('holdBtnSub')
+  };
+
+  const ctx = el.canvas.getContext('2d');
+  const N = 48;
+  const GRAVITY = 820;
+  let W = 390, H = 560, DPR = 1;
+  let saveData = { highScore: 0, totalPerfects: 0, bestCombo: 0, playCount: 0, muted: false };
+
+  const state = {
+    mode: 'READY',
+    score: 0, combo: 0, lives: 3, round: 1, cleared: 0,
+    vehicle: VEHICLES[2], soil: SOILS[2], lastVehId: null,
+    snapshot: { score: 0, combo: 0, lives: 3, round: 1, cleared: 0 },
+    currentTons: 0, h: new Float32Array(N), isHolding: false,
+    exPhase: 'IDLE', exTimer: 0, pose: Object.assign({}, POSES.IDLE),
+    emitAccum: 0, idleTime: 0, exhaustAccum: 0, targetBinOffset: 0.5,
+    truckXOffset: 0, wheelAngle: 0, suspY: 0, suspVel: 0,
+    pitch: 0, pitchVel: 0, shakeAmp: 0, beaconPhase: 0, phaseTimer: 0,
+    airParticles: [], spillParticles: [], groundSpill: [], dust: [], exhaust: [], confetti: [],
+    lastLipX: 0, lastLipY: 0
+  };
+
+  function pickRandomJob(avoidLast) {
+    let pool = VEHICLES;
+    if (avoidLast && state.lastVehId) pool = VEHICLES.filter(v => v.id !== state.lastVehId);
+    state.vehicle = pool[Math.floor(Math.random() * pool.length)];
+    state.soil = SOILS[Math.floor(Math.random() * SOILS.length)];
+    state.lastVehId = state.vehicle.id;
+  }
+
+  function snapshot() {
+    state.snapshot = { score: state.score, combo: state.combo, lives: state.lives, round: state.round, cleared: state.cleared };
+  }
+
+  function resizeCanvas() {
+    const rect = el.stageWrap.getBoundingClientRect();
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(300, rect.width || 360);
+    H = Math.max(220, rect.height || 440);
+    el.canvas.width = Math.round(W * DPR);
+    el.canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function getLayout() {
+    const v = state.vehicle;
+    const groundY = Math.round(H * 0.80);
+    const s = Math.max(0.56, Math.min(1.22, Math.min(W / 395, H / 410)));
+    const wheelR = v.wheelR * s;
+    const bedLen = v.bedLen * s;
+    const bedH = Math.max(28, v.bedH * s);
+    const cabW = v.cabW * s;
+    const cabH = v.cabH * s;
+    const truckTotalW = bedLen + cabW;
+    const truckRightMargin = Math.max(10, W * 0.03);
+    const truckLeftBase = Math.max(W * 0.42, W - truckRightMargin - truckTotalW);
+    const truckLeftX = truckLeftBase + state.truckXOffset;
+    const truckRightX = truckLeftX + truckTotalW;
+    const loadRatio = Math.max(0, state.currentTons / v.maxT);
+    const loadDrop = Math.min(1.22, loadRatio) * (4.5 + v.wheelR * 0.14) * s;
+    const axleY = groundY - wheelR;
+    const chassisY = axleY - 5 * s + loadDrop + state.suspY;
+    const bedLeftX = truckLeftX;
+    const bedRightX = bedLeftX + bedLen;
+    const bedFloorY = chassisY - 3 * s;
+    const bedRimY = bedFloorY - bedH;
+    const wallT = Math.max(4, Math.round(5.2 * s));
+    const bedInnerLeft = bedLeftX + wallT;
+    const bedInnerRight = bedRightX - wallT - (v.type === 'rdt' ? 2 * s : 0);
+    const bedW = Math.max(44, bedInnerRight - bedInnerLeft);
+    const binW = bedW / N;
+    const benchTopY = Math.min(groundY - 52 * s, bedRimY - 8 * s);
+    const benchEdgeX = Math.max(92 * s, truckLeftBase - 30 * s);
+    const slopeBottomX = truckLeftBase - 4 * s;
+    const exS = s * Math.min(1.06, 0.78 + (v.exScale - 0.86) * 0.48);
+    const exX = Math.max(44 * exS, benchEdgeX - 42 * exS);
+    const exBaseY = benchTopY + 1;
+    const pileX = Math.max(22 * s, exX - 54 * exS);
+    const pileW = 70 * exS;
+    const pileH = 38 * exS;
+    const desiredReach = Math.max(82 * exS, (bedInnerLeft + bedW * 0.38) - (exX + 10 * exS));
+    const boomLen = Math.max(58 * exS, Math.min(92 * exS, desiredReach * 0.72));
+    const stickLen = boomLen * 0.58;
+    const soil = state.soil;
+    const safeEdgeMax = bedH * v.fillEdge;
+    const crownBoost = soil.crownFactor * v.crownScale;
+    const A_100 = bedW * bedH * (v.fillEdge - 0.04 + crownBoost * 0.55) * soil.volScale;
+    const maxDiff = (bedH * crownBoost) / (N * 0.5);
+    return {
+      s, exS, groundY, benchTopY, benchEdgeX, slopeBottomX,
+      exX, exBaseY, pileX, pileW, pileH,
+      boomLen, stickLen,
+      truckLeftBase, truckLeftX, truckRightX, truckTotalW, truckPivotX: truckLeftX + truckTotalW * 0.5,
+      wheelR, bedLen, bedH, cabW, cabH, axleY, chassisY,
+      bedLeftX, bedRightX, bedFloorY, bedRimY, wallT,
+      bedInnerLeft, bedInnerRight, bedW, binW,
+      safeEdgeMax, A_100, maxDiff
+    };
+  }
+
+  function resetLoad() { state.currentTons = 0; for (let i = 0; i < N; i++) state.h[i] = 0; }
+  function findLowestBinOffset() {
+    let minH = Infinity, minIdx = Math.floor(N * 0.35);
+    for (let i = 6; i < N - 6; i++) { if (state.h[i] < minH) { minH = state.h[i]; minIdx = i; } }
+    return minIdx / N;
+  }
+
+  function relaxHeightMap(L) {
+    const h = state.h;
+    const loadRatio = state.currentTons / state.vehicle.maxT;
+    const targetArea = Math.max(0, loadRatio * L.A_100);
+    const maxDiff = L.maxDiff;
+    const safeEdge = L.safeEdgeMax;
+    for (let iter = 0; iter < 6; iter++) {
+      if (iter % 2 === 0) {
+        for (let i = 0; i < N - 1; i++) {
+          const diff = h[i] - h[i + 1];
+          if (Math.abs(diff) > maxDiff) {
+            const tr = (Math.abs(diff) - maxDiff) * 0.48;
+            if (diff > 0) { h[i] -= tr; h[i + 1] += tr; }
+            else { h[i] += tr; h[i + 1] -= tr; }
+          }
+        }
+      } else {
+        for (let i = N - 2; i >= 0; i--) {
+          const diff = h[i] - h[i + 1];
+          if (Math.abs(diff) > maxDiff) {
+            const tr = (Math.abs(diff) - maxDiff) * 0.48;
+            if (diff > 0) { h[i] -= tr; h[i + 1] += tr; }
+            else { h[i] += tr; h[i + 1] -= tr; }
+          }
+        }
+      }
+      if (loadRatio <= 1.0) {
+        if (h[0] > safeEdge) { const ex = h[0] - safeEdge; h[0] = safeEdge; h[1] += ex * 0.65; h[2] += ex * 0.35; }
+        if (h[N - 1] > safeEdge) { const ex = h[N - 1] - safeEdge; h[N - 1] = safeEdge; h[N - 2] += ex * 0.65; h[N - 3] += ex * 0.35; }
+      }
+    }
+    let curArea = 0;
+    for (let i = 0; i < N; i++) { if (!isFinite(h[i]) || h[i] < 0) h[i] = 0; curArea += h[i] * L.binW; }
+    if (curArea > 0.001 && targetArea > 0) {
+      const k = targetArea / curArea;
+      for (let i = 0; i < N; i++) {
+        h[i] *= k;
+        if (loadRatio <= 1.0 && (i === 0 || i === N - 1) && h[i] > safeEdge) h[i] = safeEdge;
+      }
+    } else if (targetArea === 0) { for (let i = 0; i < N; i++) h[i] = 0; }
+    if (loadRatio > 1.0 && state.spillParticles.length < 48) {
+      if (Math.random() < Math.min(0.85, (loadRatio - 1.0) * 8 + 0.16)) {
+        const side = Math.random();
+        if (side < 0.45) spawnSpill(L.bedInnerLeft - 2, L.bedRimY, -1);
+        else if (side < 0.90) spawnSpill(L.bedInnerRight + 2, L.bedRimY, 1);
+        else spawnSpill(L.bedInnerLeft + Math.random() * L.bedW, L.bedRimY, Math.random() < 0.5 ? -1 : 1);
+      }
+    }
+  }
+
+  function addSoilToBin(binIdx, deltaTons, L) {
+    state.currentTons += deltaTons;
+    const hAdd = ((deltaTons / state.vehicle.maxT) * L.A_100) / L.binW;
+    const idx = Math.max(3, Math.min(N - 4, binIdx));
+    state.h[idx] += hAdd;
+    relaxHeightMap(L);
+  }
+  function getSurfaceY(x, L) {
+    const idx = Math.max(0, Math.min(N - 1, Math.floor((x - L.bedInnerLeft) / L.binW)));
+    return L.bedFloorY - state.h[idx];
+  }
+
+  function makePoly(sides) {
+    const pts = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (Math.PI * 2 * i) / sides;
+      const r = 0.72 + Math.random() * 0.36;
+      pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+    }
+    return pts;
+  }
+  function spawnAirGrain(x, y, L) {
+    const safeX = Math.max(L.bedInnerLeft + 8, Math.min(L.bedInnerRight - 8, x));
+    const soil = state.soil;
+    const r = (soil.minR + Math.random() * (soil.maxR - soil.minR)) * Math.max(0.7, L.s * 0.85);
+    const cPick = Math.random();
+    const color = cPick < 0.25 ? soil.light : cPick < 0.55 ? soil.dark : soil.base;
+    const dumpDur = 0.42;
+    const tonsPerGrain = (state.vehicle.maxT / state.vehicle.scoops) / (soil.emitPerSec * dumpDur);
+    state.airParticles.push({
+      x: safeX, y: y,
+      vx: (Math.random() - 0.5) * 18 * L.s, vy: 70 + Math.random() * 55,
+      r: r, rot: Math.random() * 6, vRot: (Math.random() - 0.5) * 6,
+      color: color, poly: soil.isPoly ? makePoly(5 + Math.floor(Math.random() * 2)) : null,
+      tons: tonsPerGrain * (0.94 + Math.random() * 0.12)
+    });
+  }
+  function spawnSpill(x, y, dir) {
+    const soil = state.soil;
+    state.spillParticles.push({
+      x: x, y: y, vx: dir * (34 + Math.random() * 58), vy: -24 - Math.random() * 48,
+      r: 3 + Math.random() * 3.4, rot: Math.random() * 6, vRot: dir * 5,
+      color: Math.random() < 0.4 ? soil.dark : soil.base,
+      poly: soil.isPoly ? makePoly(5) : null, life: 1.5
+    });
+  }
+  function spawnDust(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+      if (state.dust.length > 60) break;
+      state.dust.push({
+        x: x + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * 6,
+        vx: (Math.random() - 0.5) * 44, vy: -12 - Math.random() * 26,
+        r: 3 + Math.random() * 5, alpha: 0.42, color: color || state.soil.light, decay: 0.9
+      });
+    }
+  }
+  function spawnExhaust(x, y) {
+    if (state.exhaust.length > 24) return;
+    state.exhaust.push({ x: x, y: y, vx: -6 - Math.random() * 12, vy: -24 - Math.random() * 18, r: 2.8 + Math.random() * 2.2, alpha: 0.28, decay: 0.48 });
+  }
+  function spawnConfetti(count) {
+    const colors = ['#facc15', '#38bdf8', '#22c55e', '#f97316', '#ec4899', '#fff'];
+    for (let i = 0; i < count; i++) {
+      state.confetti.push({
+        x: W * 0.5 + (Math.random() - 0.5) * 140, y: H * 0.24,
+        vx: (Math.random() - 0.5) * 260, vy: -130 - Math.random() * 180,
+        w: 6 + Math.random() * 4, h: 4 + Math.random() * 3,
+        rot: Math.random() * 6, vRot: (Math.random() - 0.5) * 12,
+        color: colors[i % colors.length], life: 1.6 + Math.random() * 0.6
+      });
+    }
+  }
+
+  function updateHUD() {
+    el.hudVehMain.textContent = state.vehicle.name + ' × ' + state.vehicle.exClass + 'BH';
+    el.hudMaxT.textContent = '最大 ' + state.vehicle.maxT.toFixed(1) + 't';
+    el.hudSoilDot.style.background = state.soil.base;
+    el.hudSoilName.textContent = state.soil.name + ' ' + state.soil.reposeDeg + '°';
+    el.hudRound.textContent = String(state.round);
+    el.hudScore.textContent = state.score.toLocaleString();
+    el.hudBest.textContent = saveData.highScore.toLocaleString();
+    el.titleBest.textContent = 'BEST: ' + saveData.highScore.toLocaleString() + ' pt / ピタリ累計: ' + (saveData.totalPerfects || 0) + '回';
+    const helmets = el.hudLives.querySelectorAll('.life-helmet');
+    for (let i = 0; i < helmets.length; i++) helmets[i].classList.toggle('lost', i >= state.lives);
+    const pct = (state.currentTons / state.vehicle.maxT) * 100;
+    el.gaugePct.textContent = pct.toFixed(1) + '%';
+    el.gaugePct.className = 'gauge-pct' + (pct > 100.04 ? ' over' : pct >= 95 ? ' gold' : '');
+    el.mFill.style.width = Math.min(100, (pct / 115) * 100) + '%';
+    el.mFill.className = 'm-fill' + (pct > 100.04 ? ' over' : pct >= 95 ? ' gold' : '');
+    el.gaugeBar.classList.toggle('over-flash', pct > 100.04);
+  }
+
+  function updateHoldButton() {
+    const canHold = state.mode === 'PLAYING';
+    el.holdBtn.classList.toggle('locked', !canHold);
+    el.holdBtn.classList.toggle('pressing', state.isHolding && canHold);
+    if (state.mode === 'PLAYING' && state.isHolding) {
+      el.holdBtnMain.textContent = '離してストップ！';
+      el.holdBtnSub.textContent = '95〜100%の満載ライン手前で離そう';
+    } else if (state.mode === 'PLAYING') {
+      el.holdBtnMain.textContent = '長押しで積込！';
+      el.holdBtnSub.textContent = '画面長押し / ボタン長押し / スペースキー';
+    } else {
+      el.holdBtnMain.textContent = state.mode === 'READY' ? 'タップでスタート' : '待機中…';
+      el.holdBtnSub.textContent = '';
+    }
+  }
+
+  function resetRoundVisuals() {
+    resetLoad();
+    state.airParticles = []; state.spillParticles = []; state.groundSpill = []; state.dust = [];
+    state.isHolding = false; state.exPhase = 'IDLE'; state.exTimer = 0;
+    state.pose = Object.assign({}, POSES.IDLE);
+    state.suspY = 0; state.suspVel = 0; state.pitch = 0; state.pitchVel = 0;
+    el.resultCard.classList.remove('show', 'safe', 'over');
+    el.alarmFlash.classList.remove('active');
+    updateHUD(); updateHoldButton();
+  }
+
+  function startFromReady() {
+    AudioFX.unlock(); AudioFX.playTick();
+    el.readyOverlay.classList.add('hidden');
+    state.score = 0; state.combo = 0; state.lives = 3; state.round = 1; state.cleared = 0;
+    snapshot(); resetRoundVisuals();
+    state.mode = 'PLAYING';
+    updateHUD(); updateHoldButton();
+  }
+
+  function beginHold() {
+    AudioFX.unlock();
+    if (state.mode === 'READY') startFromReady();
+    if (state.mode !== 'PLAYING') return;
+    if (!state.isHolding) {
+      state.isHolding = true;
+      if (state.exPhase === 'IDLE') { state.exPhase = 'DIG'; state.exTimer = 0; AudioFX.playDig(); }
+      updateHoldButton();
+    }
+  }
+
+  function endHold() {
+    if (!state.isHolding) return;
+    state.isHolding = false;
+    AudioFX.updateMachine(false, 'IDLE', 0, 0);
+    if (state.mode === 'PLAYING') {
+      state.exPhase = 'IDLE';
+      if (state.currentTons <= 0.001 && state.airParticles.length === 0) { updateHoldButton(); return; }
+      state.airParticles = [];
+      finalizeJudgment();
+    }
+  }
+
+  function finalizeJudgment() {
+    const pct = Math.round((state.currentTons / state.vehicle.maxT) * 1000) / 10;
+    const tons = Math.round(state.currentTons * 100) / 100;
+    let cls = 'safe', stamp = '積載不足', col = '#38bdf8', pts = 0;
+    saveData.playCount += 1;
+    if (pct > 100.0) {
+      cls = 'over'; stamp = '過積載アウト！'; col = '#f87171';
+      state.lives = Math.max(0, state.lives - 1);
+      state.combo = 0; state.shakeAmp = 12; state.suspVel += 120;
+      el.alarmFlash.classList.remove('active'); void el.alarmFlash.offsetWidth; el.alarmFlash.classList.add('active');
+      const L = getLayout();
+      for (let i = 0; i < 16; i++) spawnSpill(L.bedInnerLeft + Math.random() * L.bedW, L.bedRimY, Math.random() < 0.5 ? -1 : 1);
+      AudioFX.playOverload();
+    } else if (pct >= 95.0) {
+      cls = ''; stamp = 'ピタリ賞！'; col = '#facc15';
+      pts = 1000 + state.combo * 300;
+      state.score += pts; state.combo += 1; state.cleared += 1;
+      saveData.totalPerfects = (saveData.totalPerfects || 0) + 1;
+      if (state.combo > saveData.bestCombo) saveData.bestCombo = state.combo;
+      spawnConfetti(42); AudioFX.playPerfect();
+    } else {
+      cls = 'safe'; stamp = '積載不足'; col = '#38bdf8';
+      pts = Math.round(100 + (pct / 94.9) * 550);
+      state.score += pts; state.combo = 0; state.cleared += 1;
+      AudioFX.playSafe();
+    }
+    if (state.score > saveData.highScore) saveData.highScore = state.score;
+    SaveStore.save(saveData);
+    const isGameOver = state.lives <= 0;
+    state.mode = isGameOver ? 'GAMEOVER' : 'RESULT';
+    el.resultCard.className = 'result-card show ' + cls;
+    if (isGameOver) {
+      el.resStamp.textContent = 'ゲームオーバー'; el.resStamp.style.color = '#f87171';
+      el.resPct.textContent = state.score.toLocaleString() + ' pt';
+      el.resMeta.textContent = 'BEST: ' + saveData.highScore.toLocaleString() + 'pt / ピタリ累計 ' + (saveData.totalPerfects || 0) + '回';
+      el.resStats.innerHTML = '<span class="pts">搬出 ' + state.cleared + '台</span><span class="cmb">最高コンボ ' + saveData.bestCombo + '</span>';
+      el.resActions.className = 'res-actions single'; el.btnNext.style.display = 'none'; el.btnRetry.textContent = 'リトライ';
+    } else {
+      el.resStamp.textContent = stamp; el.resStamp.style.color = col;
+      el.resPct.textContent = pct.toFixed(1) + '%';
+      el.resMeta.textContent = tons.toFixed(2) + 't / ' + state.vehicle.maxT.toFixed(1) + 't ・ ' + state.soil.name;
+      el.resStats.innerHTML = '<span class="pts">' + (pts > 0 ? ('+' + pts.toLocaleString() + 'pt') : 'ライフ -1') + '</span><span class="cmb">コンボ ' + state.combo + '</span>';
+      el.resActions.className = 'res-actions'; el.btnNext.style.display = 'block'; el.btnRetry.textContent = 'もう一度';
+    }
+    updateHUD(); updateHoldButton();
+  }
+
+  function onNext() {
+    if (state.mode !== 'RESULT') return;
+    AudioFX.unlock(); AudioFX.playHorn();
+    el.resultCard.classList.remove('show');
+    state.mode = 'LEAVING'; state.phaseTimer = 0; updateHoldButton();
+  }
+  function onRetry() {
+    AudioFX.unlock(); AudioFX.playTick();
+    if (state.mode === 'GAMEOVER') {
+      state.score = 0; state.combo = 0; state.lives = 3; state.round = 1; state.cleared = 0;
+      pickRandomJob(true); snapshot(); resetRoundVisuals();
+      state.truckXOffset = W * 0.72; state.mode = 'ENTERING'; state.phaseTimer = 0; updateHoldButton(); return;
+    }
+    if (state.mode === 'RESULT') {
+      state.score = state.snapshot.score; state.combo = state.snapshot.combo;
+      state.lives = state.snapshot.lives; state.round = state.snapshot.round; state.cleared = state.snapshot.cleared;
+      resetRoundVisuals(); state.mode = 'PLAYING'; updateHUD(); updateHoldButton();
+    }
+  }
+
+  let lastTs = 0;
+  function update(dt) {
+    state.beaconPhase += dt * 7; state.idleTime += dt;
+    if (state.shakeAmp > 0) state.shakeAmp = Math.max(0, state.shakeAmp - dt * 28);
+    const L = getLayout();
+    const k = state.vehicle.type === 'rdt' ? 280 : state.vehicle.type === 'adt' ? 245 : 210;
+    const c = state.vehicle.type === 'rdt' ? 22 : 17;
+    state.suspVel += (-k * state.suspY - c * state.suspVel) * dt; state.suspY += state.suspVel * dt;
+    let comSum = 0, wSum = 0;
+    for (let i = 0; i < N; i++) { comSum += state.h[i] * ((i + 0.5) / N - 0.5); wSum += state.h[i]; }
+    const targetPitch = wSum > 4 ? Math.max(-0.028, Math.min(0.028, (comSum / wSum) * 0.1)) : 0;
+    state.pitchVel += (-90 * (state.pitch - targetPitch) - 12 * state.pitchVel) * dt; state.pitch += state.pitchVel * dt;
+
+    if (state.mode === 'LEAVING') {
+      state.phaseTimer += dt;
+      const move = (280 + state.phaseTimer * 1200) * dt;
+      state.truckXOffset += move; state.wheelAngle += move / Math.max(8, L.wheelR);
+      if (state.truckXOffset > W * 0.85) {
+        state.round += 1; pickRandomJob(true); snapshot(); resetRoundVisuals();
+        state.truckXOffset = W * 0.65; state.mode = 'ENTERING'; state.phaseTimer = 0;
+      }
+    } else if (state.mode === 'ENTERING') {
+      state.phaseTimer += dt;
+      const t = Math.min(1, state.phaseTimer / 0.42);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const prev = state.truckXOffset;
+      state.truckXOffset = (W * 0.65) * (1 - ease);
+      state.wheelAngle += (state.truckXOffset - prev) / Math.max(8, L.wheelR);
+      if (t >= 1) { state.truckXOffset = 0; state.suspVel = 16; state.mode = 'PLAYING'; updateHUD(); updateHoldButton(); }
+    }
+
+    const pctNow = (state.currentTons / state.vehicle.maxT) * 100;
+    if (state.isHolding && state.mode === 'PLAYING') {
+      state.exTimer += dt;
+      if (state.exPhase === 'DIG') {
+        const p = Math.min(1, state.exTimer / 0.28); state.pose = lerpPose(POSES.DIG_IN, POSES.DIG_CURL, p);
+        if (Math.random() < 0.28) spawnDust(L.pileX + 12 * L.exS, L.benchTopY - 8 * L.exS, 1, state.soil.light);
+        if (p >= 1) { state.exPhase = 'LIFT'; state.exTimer = 0; }
+      } else if (state.exPhase === 'LIFT') {
+        const p = Math.min(1, state.exTimer / 0.22); state.pose = lerpPose(POSES.DIG_CURL, POSES.LIFT, p);
+        if (p >= 1) { state.exPhase = 'REACH'; state.exTimer = 0; state.targetBinOffset = findLowestBinOffset(); }
+      } else if (state.exPhase === 'REACH') {
+        const p = Math.min(1, state.exTimer / 0.24); state.pose = lerpPose(POSES.LIFT, POSES.REACH, p);
+        if (p >= 1) { state.exPhase = 'DUMP'; state.exTimer = 0; }
+      } else if (state.exPhase === 'DUMP') {
+        const p = Math.min(1, state.exTimer / 0.42); state.pose = lerpPose(POSES.REACH, POSES.DUMP, p);
+        state.emitAccum += state.soil.emitPerSec * dt;
+        while (state.emitAccum >= 1) { state.emitAccum -= 1; spawnAirGrain(state.lastLipX, state.lastLipY + 4, L); }
+        if (p >= 1) { state.exPhase = 'RETURN'; state.exTimer = 0; }
+      } else if (state.exPhase === 'RETURN') {
+        const p = Math.min(1, state.exTimer / 0.22); state.pose = lerpPose(POSES.DUMP, POSES.RETURN, p);
+        if (p >= 1) { state.exPhase = 'DIG'; state.exTimer = 0; AudioFX.playDig(); }
+      }
+      AudioFX.updateMachine(true, state.exPhase, pctNow, dt);
+    } else {
+      const r = Math.min(1, dt * 6);
+      state.pose.boom = lerp(state.pose.boom, POSES.IDLE.boom, r);
+      state.pose.stick = lerp(state.pose.stick, POSES.IDLE.stick, r);
+      state.pose.bucket = lerp(state.pose.bucket, POSES.IDLE.bucket, r);
+      state.pose.fill = lerp(state.pose.fill, 0, r);
+      state.pose.slew = lerp(state.pose.slew, POSES.IDLE.slew, r);
+      AudioFX.updateMachine(false, 'IDLE', pctNow, dt);
+    }
+
+    state.exhaustAccum += dt * (state.isHolding ? 5.2 : 1.5);
+    if (state.exhaustAccum >= 1) { state.exhaustAccum -= 1; spawnExhaust(L.exX - 11 * L.exS, L.exBaseY - 46 * L.exS); }
+
+    for (let i = state.airParticles.length - 1; i >= 0; i--) {
+      const p = state.airParticles[i];
+      p.vy += GRAVITY * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vRot * dt;
+      if (p.x < L.bedInnerLeft + 6) { p.x = L.bedInnerLeft + 6; p.vx = 0; }
+      if (p.x > L.bedInnerRight - 6) { p.x = L.bedInnerRight - 6; p.vx = 0; }
+      const surfY = getSurfaceY(p.x, L);
+      if (p.y + p.r >= surfY) {
+        addSoilToBin(Math.floor((p.x - L.bedInnerLeft) / L.binW), p.tons, L);
+        state.suspVel += state.soil.shock * 0.85;
+        if (Math.random() < 0.22) AudioFX.playImpact(state.soil.id);
+        if (Math.random() < 0.18) spawnDust(p.x, surfY, 1, state.soil.light);
+        state.airParticles.splice(i, 1);
+      }
+    }
+    relaxHeightMap(L);
+
+    for (let i = state.spillParticles.length - 1; i >= 0; i--) {
+      const p = state.spillParticles[i];
+      p.life -= dt; p.vy += GRAVITY * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.y + p.r >= L.groundY) {
+        p.y = L.groundY - p.r; p.vy *= -0.25; p.vx *= 0.6;
+        if (state.groundSpill.length < 30 && Math.abs(p.vx) < 22) {
+          state.groundSpill.push({ x: p.x, r: p.r, color: p.color }); state.spillParticles.splice(i, 1); continue;
+        }
+      }
+      if (p.life <= 0) state.spillParticles.splice(i, 1);
+    }
+    for (let i = state.dust.length - 1; i >= 0; i--) {
+      const d = state.dust[i]; d.x += d.vx * dt; d.y += d.vy * dt; d.r += dt * 6; d.alpha -= d.decay * dt;
+      if (d.alpha <= 0) state.dust.splice(i, 1);
+    }
+    for (let i = state.exhaust.length - 1; i >= 0; i--) {
+      const ex = state.exhaust[i]; ex.x += ex.vx * dt; ex.y += ex.vy * dt; ex.r += dt * 5; ex.alpha -= ex.decay * dt;
+      if (ex.alpha <= 0) state.exhaust.splice(i, 1);
+    }
+    for (let i = state.confetti.length - 1; i >= 0; i--) {
+      const cf = state.confetti[i]; cf.vy += 360 * dt; cf.x += cf.vx * dt; cf.y += cf.vy * dt; cf.rot += cf.vRot * dt; cf.life -= dt;
+      if (cf.life <= 0) state.confetti.splice(i, 1);
+    }
+    updateHUD();
+  }
+
+  function drawBackground(L) {
+    const sky = ctx.createLinearGradient(0, 0, 0, L.groundY);
+    sky.addColorStop(0, '#0284c7'); sky.addColorStop(0.55, '#60b8f0'); sky.addColorStop(1, '#e0f2fe');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, L.groundY);
+    ctx.fillStyle = 'rgba(255,252,225,0.92)'; ctx.beginPath(); ctx.arc(W * 0.86, H * 0.14, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    const cloud = (cx, cy, cs) => {
+      ctx.beginPath(); ctx.arc(cx, cy, 14 * cs, 0, Math.PI * 2);
+      ctx.arc(cx + 16 * cs, cy - 4 * cs, 17 * cs, 0, Math.PI * 2);
+      ctx.arc(cx + 32 * cs, cy + 1 * cs, 13 * cs, 0, Math.PI * 2); ctx.fill();
+    };
+    cloud(W * 0.14 + Math.sin(state.idleTime * 0.08) * 10, H * 0.15, 0.9);
+    cloud(W * 0.56 - Math.sin(state.idleTime * 0.06) * 8, H * 0.21, 0.75);
+    ctx.fillStyle = '#84a7be';
+    ctx.beginPath(); ctx.moveTo(0, L.groundY); ctx.lineTo(0, L.groundY - 90);
+    ctx.lineTo(W * 0.25, L.groundY - 134); ctx.lineTo(W * 0.55, L.groundY - 98);
+    ctx.lineTo(W * 0.82, L.groundY - 144); ctx.lineTo(W, L.groundY - 90); ctx.lineTo(W, L.groundY); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#527858';
+    ctx.beginPath(); ctx.moveTo(0, L.groundY);
+    ctx.quadraticCurveTo(W * 0.28, L.groundY - 58, W * 0.52, L.groundY - 24);
+    ctx.quadraticCurveTo(W * 0.82, L.groundY - 68, W, L.groundY - 30); ctx.lineTo(W, L.groundY); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6d5742';
+    ctx.beginPath(); ctx.moveTo(0, L.benchTopY); ctx.lineTo(L.benchEdgeX, L.benchTopY); ctx.lineTo(L.slopeBottomX, L.groundY); ctx.lineTo(0, L.groundY); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#584635';
+    ctx.beginPath(); ctx.moveTo(0, L.benchTopY + 14); ctx.lineTo(L.benchEdgeX + 8, L.benchTopY + 14); ctx.lineTo(L.slopeBottomX, L.groundY); ctx.lineTo(0, L.groundY); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#4a3b2c'; ctx.fillRect(0, L.benchTopY, L.benchEdgeX, 4);
+    ctx.fillStyle = '#5c5043'; ctx.fillRect(0, L.groundY, W, H - L.groundY);
+    ctx.fillStyle = '#443b31'; ctx.fillRect(0, L.groundY + 11, W, H - L.groundY - 11);
+    const cone = (cx, cy) => {
+      ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(cx, cy - 15); ctx.lineTo(cx - 5, cy); ctx.lineTo(cx + 5, cy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillRect(cx - 3, cy - 8, 6, 2.5);
+    };
+    cone(W * 0.96, L.groundY); cone(L.benchEdgeX - 8, L.benchTopY);
+  }
+
+  function drawStockpile(L) {
+    const soil = state.soil;
+    ctx.fillStyle = soil.dark;
+    ctx.beginPath(); ctx.moveTo(L.pileX - L.pileW * 0.62, L.benchTopY);
+    ctx.quadraticCurveTo(L.pileX, L.benchTopY - L.pileH * 1.4, L.pileX + L.pileW * 0.62, L.benchTopY); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = soil.base;
+    ctx.beginPath(); ctx.moveTo(L.pileX - L.pileW * 0.54, L.benchTopY);
+    ctx.quadraticCurveTo(L.pileX - 3, L.benchTopY - L.pileH * 1.24, L.pileX + L.pileW * 0.48, L.benchTopY); ctx.closePath(); ctx.fill();
+  }
+
+  function drawHydraulicCylinder(x1, y1, x2, y2, barrelW) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    if (len < 3) return;
+    ctx.save(); ctx.translate(x1, y1); ctx.rotate(Math.atan2(dy, dx));
+    ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.roundRect(0, -barrelW * 0.5, len * 0.56, barrelW, 2); ctx.fill(); ctx.stroke();
+    const rodGrad = ctx.createLinearGradient(0, -barrelW * 0.3, 0, barrelW * 0.3);
+    rodGrad.addColorStop(0, '#94a3b8'); rodGrad.addColorStop(0.5, '#f8fafc'); rodGrad.addColorStop(1, '#64748b');
+    ctx.fillStyle = rodGrad; ctx.fillRect(len * 0.52, -barrelW * 0.28, len * 0.48, barrelW * 0.56); ctx.restore();
+  }
+
+  function drawExcavator(L) {
+    const s = L.exS, v = state.vehicle, p = state.pose, exX = L.exX;
+    const idleVib = Math.sin(state.idleTime * 28) * (state.isHolding ? 0.5 : 0.2);
+    const exY = L.exBaseY + idleVib;
+    ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.beginPath(); ctx.ellipse(exX, L.exBaseY + 2, 36 * s, 5 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(exX, exY);
+    const tw = 64 * s, th = 14 * s;
+    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#020617'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(-tw * 0.5, -th, tw, th, th * 0.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#334155';
+    for (let px = -tw * 0.42; px <= tw * 0.42; px += 7 * s) { ctx.fillRect(px - 1.5 * s, -th - 1.2 * s, 3 * s, 2 * s); ctx.fillRect(px - 1.5 * s, -1.2 * s, 3 * s, 2 * s); }
+    ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(-tw * 0.41, -th + 3 * s, tw * 0.82, th - 6 * s, 3 * s); ctx.fill();
+    ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(-tw * 0.39, -th * 0.5, 4.6 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(tw * 0.39, -th * 0.5, 4.2 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#475569';
+    for (let rx = -tw * 0.24; rx <= tw * 0.24; rx += tw * 0.16) { ctx.beginPath(); ctx.arc(rx, -3.2 * s, 2.1 * s, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+
+    const slewShift = p.slew * 4 * s;
+    ctx.save(); ctx.translate(exX + slewShift, exY - th + 1 * s);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-13 * s, -4 * s, 26 * s, 4.5 * s);
+    const bGrad = ctx.createLinearGradient(0, -28 * s, 0, -2 * s);
+    bGrad.addColorStop(0, v.exHi); bGrad.addColorStop(0.28, v.exMain); bGrad.addColorStop(1, v.exShade);
+    ctx.fillStyle = bGrad; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(-28 * s, -4 * s); ctx.lineTo(-26 * s, -22 * s); ctx.lineTo(-17 * s, -26 * s);
+    ctx.lineTo(17 * s, -25 * s); ctx.lineTo(23 * s, -16 * s); ctx.lineTo(21 * s, -4 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(-27 * s, -12 * s, 14 * s, 7 * s); ctx.clip();
+    ctx.fillStyle = '#facc15'; ctx.fillRect(-27 * s, -12 * s, 14 * s, 7 * s);
+    ctx.fillStyle = '#0f172a';
+    for (let sx = -31 * s; sx < -9 * s; sx += 5 * s) {
+      ctx.beginPath(); ctx.moveTo(sx, -5 * s); ctx.lineTo(sx + 2.5 * s, -5 * s); ctx.lineTo(sx + 5.5 * s, -12 * s); ctx.lineTo(sx + 3 * s, -12 * s); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = v.exTrim; ctx.fillRect(-13 * s, -21 * s, 11 * s, 10 * s);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    for (let vy = -19 * s; vy <= -13 * s; vy += 2.5 * s) ctx.fillRect(-11.5 * s, vy, 8 * s, 1 * s);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(-10 * s, -35 * s, 3.6 * s, 10 * s); ctx.fillRect(-12 * s, -35 * s, 5.6 * s, 2.2 * s);
+    ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#020617'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(-2 * s, -43 * s, 21 * s, 21 * s, [3 * s, 5 * s, 1, 1]); ctx.fill(); ctx.stroke();
+    const wGrad = ctx.createLinearGradient(0, -40 * s, 18 * s, -24 * s);
+    wGrad.addColorStop(0, '#bae6fd'); wGrad.addColorStop(0.55, '#38bdf8'); wGrad.addColorStop(1, '#0c4a6e');
+    ctx.fillStyle = wGrad; ctx.beginPath(); ctx.roundRect(1 * s, -40 * s, 15 * s, 14 * s, 2 * s); ctx.fill();
+    ctx.fillStyle = 'rgba(15,23,42,0.58)'; ctx.beginPath(); ctx.arc(8.5 * s, -33.5 * s, 2.7 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(6 * s, -30.5 * s, 5 * s, 4.5 * s);
+    ctx.fillStyle = '#fef08a'; ctx.fillRect(17 * s, -39 * s, 3.2 * s, 3.8 * s);
+    ctx.restore();
+
+    const shX = exX + slewShift + 10 * s, shY = exY - 25 * s;
+    const flipX = p.slew < -0.35 ? -1 : 1;
+    const bAng = flipX < 0 ? (Math.PI - p.boom) : p.boom;
+    const stAng = flipX < 0 ? (Math.PI - p.stick) : p.stick;
+    const elbowX = shX + Math.cos(bAng) * L.boomLen, elbowY = shY + Math.sin(bAng) * L.boomLen;
+    const wristX = elbowX + Math.cos(stAng) * L.stickLen, wristY = elbowY + Math.sin(stAng) * L.stickLen;
+    const bAngle = flipX < 0 ? (Math.PI - p.bucket) : p.bucket;
+    const lipLocalX = 16 * s, lipLocalY = 7 * s;
+    state.lastLipX = wristX + Math.cos(bAngle) * lipLocalX - Math.sin(bAngle) * lipLocalY;
+    state.lastLipY = wristY + Math.sin(bAngle) * lipLocalX + Math.cos(bAngle) * lipLocalY;
+
+    drawHydraulicCylinder(shX + 3 * s * flipX, shY + 7 * s, shX + (elbowX - shX) * 0.44, shY + (elbowY - shY) * 0.44 + 7 * s, v.exTier === 'giant' ? 5.2 * s : 4.2 * s);
+    drawHydraulicCylinder(shX + (elbowX - shX) * 0.50, shY + (elbowY - shY) * 0.50 - 10 * s, elbowX + (wristX - elbowX) * 0.35, elbowY + (wristY - elbowY) * 0.35 - 5 * s, 3.6 * s);
+    drawHydraulicCylinder(elbowX + (wristX - elbowX) * 0.32, elbowY + (wristY - elbowY) * 0.32 + 4 * s, wristX - Math.cos(bAngle) * 4 * s, wristY - Math.sin(bAngle) * 4 * s + 3 * s, 2.8 * s);
+
+    const midX = (shX + elbowX) * 0.5 - 3 * s * flipX, midY = (shY + elbowY) * 0.5 - 16 * s;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 14.5 * s;
+    ctx.beginPath(); ctx.moveTo(shX, shY); ctx.quadraticCurveTo(midX, midY, elbowX, elbowY); ctx.stroke();
+    ctx.strokeStyle = v.exMain; ctx.lineWidth = 11 * s;
+    ctx.beginPath(); ctx.moveTo(shX, shY); ctx.quadraticCurveTo(midX, midY, elbowX, elbowY); ctx.stroke();
+    ctx.strokeStyle = v.exHi; ctx.lineWidth = 2.4 * s;
+    ctx.beginPath(); ctx.moveTo(shX + 2 * flipX, shY - 2.6 * s); ctx.quadraticCurveTo(midX, midY - 2.6 * s, elbowX, elbowY - 2.6 * s); ctx.stroke();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 11 * s; ctx.beginPath(); ctx.moveTo(elbowX, elbowY); ctx.lineTo(wristX, wristY); ctx.stroke();
+    ctx.strokeStyle = v.exMain; ctx.lineWidth = 8.2 * s; ctx.beginPath(); ctx.moveTo(elbowX, elbowY); ctx.lineTo(wristX, wristY); ctx.stroke();
+
+    ctx.save(); ctx.translate(wristX, wristY); ctx.rotate(bAngle);
+    if (p.fill > 0.04) {
+      ctx.fillStyle = state.soil.base; ctx.strokeStyle = state.soil.dark; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(8 * s, 2 * s, 8.6 * p.fill * s, Math.PI * 1.05, Math.PI * -0.05); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#334155'; ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-4 * s, -6 * s); ctx.lineTo(13 * s, -4 * s);
+    ctx.quadraticCurveTo(18 * s, 3 * s, 16 * s, 9 * s); ctx.lineTo(-4 * s, 9 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(15 * s, 6.2 * s, 4.2 * s, 2.0 * s); ctx.fillRect(15 * s, 2.0 * s, 3.8 * s, 2.0 * s);
+    ctx.restore();
+    [[shX, shY], [elbowX, elbowY], [wristX, wristY]].forEach(pt => {
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pt[0], pt[1], 4 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(pt[0], pt[1], 2 * s, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  function drawWheel(wx, wy, r, angle, style, squash) {
+    ctx.save(); ctx.translate(wx, wy + r * squash * 0.45); ctx.scale(1 + squash * 0.42, 1 - squash * 0.48); ctx.rotate(angle);
+    ctx.fillStyle = '#18181b'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    const lugs = style === 'rdt' ? 16 : style === 'adt' ? 14 : 12;
+    ctx.strokeStyle = '#09090b'; ctx.lineWidth = Math.max(2, r * 0.14);
+    for (let i = 0; i < lugs; i++) {
+      const a = (Math.PI * 2 * i) / lugs;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8); ctx.lineTo(Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02); ctx.stroke();
+    }
+    ctx.fillStyle = style === 'std' ? '#cbd5e1' : '#eab308'; ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = style === 'std' ? '#64748b' : '#422006'; ctx.beginPath(); ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTruck(L) {
+    const v = state.vehicle, s = L.s;
+    const loadRatio = state.currentTons / v.maxT;
+    const squash = Math.min(0.18, loadRatio * 0.1);
+    const pulse = Math.sin(state.beaconPhase * (loadRatio > 1 ? 3 : 1.7)) > 0;
+    ctx.fillStyle = 'rgba(15,23,42,0.38)'; ctx.beginPath(); ctx.ellipse(L.truckPivotX, L.groundY + 2, L.truckTotalW * 0.52, 6 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(L.truckPivotX, L.chassisY); ctx.rotate(state.pitch); ctx.translate(-L.truckPivotX, -L.chassisY);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(L.bedLeftX + 6 * s, L.chassisY - 1 * s, L.truckTotalW - 12 * s, 10 * s);
+    ctx.fillStyle = '#1f2937'; ctx.fillRect(L.bedInnerLeft, L.bedRimY, L.bedW, L.bedH);
+    ctx.save(); ctx.beginPath(); ctx.rect(L.bedInnerLeft, L.bedRimY - 18 * s, L.bedW, L.bedH + 18 * s); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(L.bedInnerLeft, L.bedFloorY);
+    for (let i = 0; i < N; i++) ctx.lineTo(L.bedInnerLeft + (i + 0.5) * L.binW, L.bedFloorY - state.h[i]);
+    ctx.lineTo(L.bedInnerRight, L.bedFloorY); ctx.closePath(); ctx.fillStyle = state.soil.base; ctx.fill();
+    drawParticles(state.airParticles); ctx.restore();
+    ctx.fillStyle = 'rgba(15,23,42,0.22)';
+    const ribs = v.type === 'rdt' ? 4 : 3;
+    for (let i = 1; i <= ribs; i++) ctx.fillRect(L.bedInnerLeft + (L.bedW * i) / (ribs + 1) - 2, L.bedFloorY - L.bedH * 0.36, 4, L.bedH * 0.36);
+    const maxY = L.bedFloorY - L.safeEdgeMax;
+    ctx.save(); ctx.strokeStyle = 'rgba(250,204,21,0.94)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(L.bedInnerLeft, maxY); ctx.lineTo(L.bedInnerRight, maxY); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#facc15'; ctx.font = '900 ' + Math.round(8.2 * s) + 'px sans-serif'; ctx.fillText('満載 100%', L.bedInnerLeft + 3, maxY - 3);
+    ctx.strokeStyle = v.bed; ctx.lineWidth = Math.max(4, L.wallT);
+    ctx.strokeRect(L.bedLeftX + L.wallT * 0.5, L.bedRimY + L.wallT * 0.5, L.bedLen - L.wallT, L.bedH - L.wallT);
+    ctx.fillStyle = v.bedTrim; ctx.fillRect(L.bedLeftX, L.bedRimY, L.bedLen, 3 * s);
+    ctx.fillStyle = v.bedDark; ctx.fillRect(L.bedLeftX, L.bedFloorY - 4 * s, L.bedLen, 6 * s);
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(L.bedLeftX + 4 * s, L.bedRimY + 5 * s, 2.5 * s, 0, Math.PI * 2); ctx.fill();
+
+    let bx = 0, by = 0;
+    if (v.type === 'std') {
+      const cabX = L.bedRightX + 3 * s, cabY = L.chassisY - L.cabH + 4 * s, cabW = L.cabW - 4 * s;
+      const g = ctx.createLinearGradient(cabX, cabY, cabX, L.chassisY); g.addColorStop(0, v.cab); g.addColorStop(1, v.cabDark);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(cabX, cabY, cabW, L.cabH, [4 * s, 10 * s, 2, 2]); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(cabX + cabW * 0.42, cabY + 6 * s, cabW * 0.54, L.cabH * 0.38, [2, 6 * s, 2, 2]); ctx.fill();
+      ctx.fillStyle = '#7dd3fc'; ctx.fillRect(cabX + cabW * 0.46, cabY + 8 * s, cabW * 0.46, L.cabH * 0.31);
+      ctx.fillStyle = '#334155'; ctx.fillRect(cabX + 2 * s, L.chassisY - 3 * s, cabW + 2 * s, 9 * s);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(cabX + cabW - 6 * s, L.chassisY - 11 * s, 6 * s, 7 * s);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(cabX + 8 * s, L.chassisY - 10 * s, 12 * s, 3 * s);
+      bx = cabX + cabW * 0.4; by = cabY - 4 * s;
+    } else if (v.type === 'adt') {
+      const hx = L.bedRightX + 1 * s; ctx.fillStyle = '#0f172a'; ctx.fillRect(hx, L.chassisY - 10 * s, 12 * s, 18 * s);
+      const cabX = hx + 10 * s, cabY = L.chassisY - L.cabH + 4 * s, cabW = L.cabW - 10 * s;
+      ctx.fillStyle = v.cab; ctx.beginPath(); ctx.moveTo(cabX, cabY); ctx.lineTo(cabX + cabW * 0.56, cabY);
+      ctx.lineTo(cabX + cabW * 0.68, cabY + L.cabH * 0.42); ctx.lineTo(cabX + cabW, cabY + L.cabH * 0.48);
+      ctx.lineTo(cabX + cabW, L.chassisY + 4 * s); ctx.lineTo(cabX, L.chassisY + 4 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(cabX + 6 * s, cabY + 5 * s, cabW * 0.46, L.cabH * 0.36);
+      ctx.fillStyle = '#7dd3fc'; ctx.fillRect(cabX + 9 * s, cabY + 7 * s, cabW * 0.4, L.cabH * 0.3);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(cabX + cabW - 8 * s, cabY + L.cabH * 0.56, 5 * s, 6 * s);
+      bx = cabX + cabW * 0.3; by = cabY - 4 * s;
+    } else {
+      ctx.fillStyle = v.bed; ctx.beginPath(); ctx.moveTo(L.bedRightX - 4 * s, L.bedRimY);
+      ctx.lineTo(L.truckRightX - 2 * s, L.bedRimY - 6 * s); ctx.lineTo(L.truckRightX - 2 * s, L.bedRimY + 2 * s);
+      ctx.lineTo(L.bedRightX - 4 * s, L.bedRimY + 7 * s); ctx.closePath(); ctx.fill();
+      const nx = L.bedRightX + 2 * s, nw = L.cabW - 2 * s, ny = L.chassisY - L.cabH * 0.62;
+      ctx.fillStyle = v.cab; ctx.fillRect(nx, ny, nw, L.cabH * 0.66);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(nx + nw - 10 * s, ny + 4 * s, 10 * s, L.cabH * 0.44);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(nx + 6 * s, L.chassisY - L.cabH + 10 * s, nw * 0.56, L.cabH * 0.36);
+      ctx.fillStyle = '#7dd3fc'; ctx.fillRect(nx + 10 * s, L.chassisY - L.cabH + 14 * s, nw * 0.44, L.cabH * 0.24);
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.6 * s;
+      ctx.beginPath(); ctx.moveTo(nx + nw - 4 * s, L.chassisY + 4 * s); ctx.lineTo(nx + 12 * s, ny + 2 * s); ctx.lineTo(nx + nw - 4 * s, ny + 2 * s); ctx.stroke();
+      bx = nx + nw * 0.35; by = L.bedRimY - 8 * s;
+    }
+    ctx.fillStyle = loadRatio > 1 ? (pulse ? '#ef4444' : '#7f1d1d') : (pulse ? '#fb923c' : '#78350f');
+    ctx.beginPath(); ctx.arc(bx, by, 4 * s, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    for (let i = 0; i < v.axles.length; i++) drawWheel(L.truckLeftX + v.axles[i] * L.truckTotalW, L.axleY, L.wheelR, state.wheelAngle, v.type, squash);
+  }
+
+  function drawParticles(list) {
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i]; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0); ctx.fillStyle = p.color;
+      if (p.poly) {
+        ctx.beginPath(); ctx.moveTo(p.poly[0].x * p.r, p.poly[0].y * p.r);
+        for (let k = 1; k < p.poly.length; k++) ctx.lineTo(p.poly[k].x * p.r, p.poly[k].y * p.r);
+        ctx.closePath(); ctx.fill();
+      } else { ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+  }
+
+  function render() {
+    const L = getLayout(); ctx.save();
+    if (state.shakeAmp > 0.2) ctx.translate((Math.random() - 0.5) * state.shakeAmp, (Math.random() - 0.5) * state.shakeAmp);
+    drawBackground(L); drawStockpile(L);
+    for (let i = 0; i < state.exhaust.length; i++) {
+      const ex = state.exhaust[i]; ctx.save(); ctx.globalAlpha = Math.max(0, ex.alpha); ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    drawTruck(L); drawExcavator(L); drawParticles(state.spillParticles);
+    for (let i = 0; i < state.groundSpill.length; i++) {
+      const g = state.groundSpill[i]; ctx.fillStyle = g.color; ctx.beginPath(); ctx.arc(g.x, L.groundY - g.r * 0.55, g.r, 0, Math.PI * 2); ctx.fill();
+    }
+    for (let i = 0; i < state.dust.length; i++) {
+      const d = state.dust[i]; ctx.save(); ctx.globalAlpha = Math.max(0, d.alpha); ctx.fillStyle = d.color;
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    for (let i = 0; i < state.confetti.length; i++) {
+      const cf = state.confetti[i]; ctx.save(); ctx.globalAlpha = Math.min(1, cf.life);
+      ctx.translate(cf.x, cf.y); ctx.rotate(cf.rot); ctx.fillStyle = cf.color;
+      ctx.fillRect(-cf.w * 0.5, -cf.h * 0.5, cf.w, cf.h); ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts; update(dt); render(); requestAnimationFrame(loop);
+  }
+
+  let lastTouch = 0;
+  function bindHold(target) {
+    target.addEventListener('touchstart', e => {
+      if (state.mode === 'READY' || state.mode === 'PLAYING') { if (e.cancelable) e.preventDefault(); lastTouch = Date.now(); beginHold(); }
+    }, { passive: false });
+    target.addEventListener('touchend', e => { lastTouch = Date.now(); if (state.isHolding) { if (e.cancelable) e.preventDefault(); endHold(); } }, { passive: false });
+    target.addEventListener('touchcancel', endHold);
+    target.addEventListener('mousedown', () => { if (Date.now() - lastTouch < 600) return; beginHold(); });
+  }
+  bindHold(el.holdBtn); bindHold(el.canvas);
+  window.addEventListener('mouseup', () => { if (Date.now() - lastTouch < 600) return; endHold(); });
+  window.addEventListener('blur', endHold);
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !e.repeat) {
+      e.preventDefault();
+      if (state.mode === 'RESULT') onNext();
+      else if (state.mode === 'GAMEOVER') onRetry();
+      else beginHold();
+    }
+  });
+  window.addEventListener('keyup', e => { if (e.code === 'Space') endHold(); });
+
+  el.startBtn.addEventListener('click', startFromReady);
+  el.btnNext.addEventListener('click', onNext);
+  el.btnRetry.addEventListener('click', onRetry);
+  el.btnMute.addEventListener('click', () => {
+    saveData.muted = !saveData.muted; AudioFX.setMuted(saveData.muted);
+    el.btnMute.textContent = saveData.muted ? '×' : '♪'; el.btnMute.classList.toggle('muted', saveData.muted);
+    SaveStore.save(saveData);
+  });
+
+  let pseudoFs = false;
+  function isNativeFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function updateFsUI(isFs) {
+    el.appRoot.classList.toggle('is-fullscreen', isFs);
+    document.body.classList.toggle('is-fullscreen', isFs);
+    el.btnFs.classList.toggle('active', isFs);
+    el.btnFs.textContent = isFs ? '✕' : '⛶';
+    el.btnFs.setAttribute('aria-pressed', isFs ? 'true' : 'false');
+    el.btnFs.setAttribute('aria-label', isFs ? '全画面を解除' : '全画面切替');
+    el.btnFs.setAttribute('title', isFs ? '通常表示に戻す' : '全画面表示に切替');
+    resizeCanvas(); setTimeout(resizeCanvas, 60); setTimeout(resizeCanvas, 220);
+  }
+  async function toggleFullscreen(e) {
+    if (e) e.stopPropagation();
+    const currentlyFs = isNativeFs() || pseudoFs;
+    if (!currentlyFs) {
+      const req = el.appRoot.requestFullscreen || el.appRoot.webkitRequestFullscreen;
+      if (req) { try { await req.call(el.appRoot); pseudoFs = false; updateFsUI(true); return; } catch (_) {} }
+      pseudoFs = true; updateFsUI(true);
+    } else {
+      if (isNativeFs()) { const exit = document.exitFullscreen || document.webkitExitFullscreen; if (exit) { try { await exit.call(document); } catch (_) {} } }
+      pseudoFs = false; updateFsUI(false);
+    }
+  }
+  el.btnFs.addEventListener('click', toggleFullscreen);
+  el.btnFs.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+  el.btnFs.addEventListener('mousedown', e => e.stopPropagation());
+  document.addEventListener('fullscreenchange', () => { if (isNativeFs()) updateFsUI(true); else if (!pseudoFs) updateFsUI(false); });
+  document.addEventListener('webkitfullscreenchange', () => { if (isNativeFs()) updateFsUI(true); else if (!pseudoFs) updateFsUI(false); });
+
+  window.addEventListener('resize', resizeCanvas);
+
+  async function init() {
+    resizeCanvas(); saveData = await SaveStore.load();
+    AudioFX.setMuted(!!saveData.muted);
+    el.btnMute.textContent = saveData.muted ? '×' : '♪'; el.btnMute.classList.toggle('muted', !!saveData.muted);
+    pickRandomJob(false); snapshot(); updateHUD(); updateHoldButton();
+    requestAnimationFrame(loop);
+  }
+  init();
+})();
+</script>
+</body>
+</html>
