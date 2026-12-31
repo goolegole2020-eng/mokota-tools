@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>モコタツールズ | 土木現場の無料Web計算ツール＆ミニゲーム</title>
+  <meta name="description" content="技術士監修のもと現場での施工計画や検算に役立つ20種類の無料Web計算ツールを集約したポータルサイト。土工・舗装、コンクリート・鉄筋、仮設・重機、地盤・環境、安全衛生、工程・積算に対応。">
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-light: #2c5282;
+      --accent: #e67e22;
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 90px; /* 下部固定広告とコンテンツの重なり防止 */
+    }
+
+    header {
+      background-color: var(--primary);
+      color: #ffffff;
+      padding: 28px 16px 24px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    header h1 {
+      font-size: 1.7rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.92rem;
+      color: #dbeafe;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+      border-left: 4px solid var(--accent);
+      padding-left: 10px;
+      margin: 28px 0 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      color: var(--primary-light);
+      margin-bottom: 6px;
+    }
+
+    .card p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      display: inline-block;
+      text-align: center;
+      text-decoration: none;
+      background-color: var(--primary);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background-color: var(--primary-light);
+    }
+
+    .btn-game {
+      background-color: var(--accent);
+    }
+
+    .btn-game:hover {
+      background-color: #d35400;
+    }
+
+    /* 記事内（独立ブロック）の広告枠 */
+    .ad-slot-inline {
+      margin: 24px auto;
+      text-align: center;
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #eef1f5;
+      border-radius: 8px;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    /* 画面下部固定バナー広告枠（アダルト除外枠への差し替え用） */
+    .ad-slot-fixed {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.96);
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 6px 0;
+      min-height: 56px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .ad-label {
+      font-size: 0.7rem;
+      color: #9ca3af;
+      margin-bottom: 2px;
+      line-height: 1;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 24px 16px 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>モコタツールズ</h1>
+    <p>技術士監修・現場での施工計画や検算に役立つ20種類の無料Web計算ツール＆建設重機ミニゲーム</p>
+  </header>
+
+  <main>
+    <h2 class="section-title">土木計算ツール（全6カテゴリ）</h2>
+    <div class="grid">
+      <div class="card">
+        <div>
+          <h3>土工・舗装</h3>
+          <p>ダンプ台数計算など、土量・運搬・舗装計画の現場検算ツール。</p>
+        </div>
+        <a href="#earthwork" class="btn">カテゴリを見る</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h3>コンクリート・鉄筋</h3>
+          <p>生コン配車シミュレーションなど、打設・配筋まわりの計算ツール。</p>
+        </div>
+        <a href="#concrete" class="btn">カテゴリを見る</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h3>仮設・重機・土留め</h3>
+          <p>玉掛けワイヤー荷重や敷鉄板配置など、仮設計画・揚重管理ツール。</p>
+        </div>
+        <a href="#temporary" class="btn">カテゴリを見る</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h3>地盤・環境</h3>
+          <p>地盤条件や基礎・環境配慮の簡易チェック用ツール。</p>
+        </div>
+        <a href="#ground" class="btn">カテゴリを見る</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h3>安全衛生</h3>
+          <p>熱中症対策判定など、朝礼・日々の安全管理に使えるツール。</p>
+        </div>
+        <a href="#safety" class="btn">カテゴリを見る</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h3>工程・積算</h3>
+          <p>工程日数シミュレーターなど、段取り・スケジュール確認ツール。</p>
+        </div>
+        <a href="#schedule" class="btn">カテゴリを見る</a>
+      </div>
+    </div>
+
+    <!-- ページ内独立広告枠 -->
+    <div class="ad-slot-inline">
+      <span class="ad-label">スポンサーリンク</span>
+      <!-- admax -->
+      <script src="https://adm.shinobi.jp/s/0fe6014fa0c774f5b3f2b35298fec30a"></script>
+      <!-- admax -->
+    </div>
+
+    <h2 class="section-title">建設重機ミニゲーム</h2>
+    <div class="grid">
+      <div class="card">
+        <div>
+          <h3>重機スライドパズル（4×4）</h3>
+          <p>ロードローラー、バックホウ、モーターグレーダー、ブルドーザーのフリック操作パズル。</p>
+        </div>
+        <a href="puzzle.html" class="btn btn-game">あそぶ</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <h3>ダンプのゲーム</h3>
+          <p>現場の合間にスマホで手軽に遊べるミニゲーム。</p>
+        </div>
+        <a href="dump_game.html" class="btn btn-game">あそぶ</a>
+      </div>
+    </div>
+
+    <footer>
+      <p>&copy; モコタツールズ</p>
+    </footer>
+  </main>
+
+  <!-- 画面下部固定バナー広告枠 -->
+  <div class="ad-slot-fixed">
+    <span class="ad-label">広告</span>
+    <!-- admax -->
+    <script src="https://adm.shinobi.jp/s/0fe6014fa0c774f5b3f2b35298fec30a"></script>
+    <!-- admax -->
+  </div>
+
+</body>
+</html>
